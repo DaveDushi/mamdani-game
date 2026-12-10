@@ -1,7 +1,7 @@
 {
     "name": "game-backend",
     "account_id": "972f8c0c21865ac5fa34b14cfb73479e",
-    "main": "src/index.js",
+    "main": "src/worker.js",
     "base_dir": "src",
     "no_bundle": true,
     "find_additional_modules": true,
@@ -15,6 +15,15 @@
         "traces": { "enabled": false, "head_sampling_rate": 1, "persist": true }
     },
     "vars": { "CORS": "https://mamdanirun.com" },
+    "durable_objects": {
+        "bindings": [{ "name": "DISTANCE_RACE_ROOMS", "class_name": "DistanceRaceRoom" }]
+    },
+    "migrations": [{ "tag": "distance-race-v1", "new_sqlite_classes": ["DistanceRaceRoom"] }],
+    "ratelimits": [{
+        "name": "DISTANCE_RACE_ENTRIES",
+        "namespace_id": "483620",
+        "simple": { "limit": 30, "period": 60 }
+    }],
     "d1_databases": [{
         "binding": "game_d1",
         "database_name": "game-d1",

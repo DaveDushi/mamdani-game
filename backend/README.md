@@ -26,16 +26,28 @@ A qualifying score must exceed both the current record and the opening floor of 
 
 Older iPhone builds use the score-only GET `/ios/leaderboard`. The Worker also serves the App Store's public `/privacy` and `/support` pages.
 
+## Private distance races
+
+The web game creates a room with `POST /distance-race/rooms`. It sends a fresh UUID as `token` and keeps that token for the race. The room code is safe to share. The second player sends their own UUID and `action: "join"` to `POST /distance-race/rooms/<code>`. Repeating a create or join with the same token returns the same seat.
+
+Each player's `sync` request returns the shared course seed, server time, scheduled start, the other player's latest pose, and the result when available. The four-second countdown begins when both players send `ready: true`. During the race, clients send `sample: { distance, x, y, slide }` and add `finished: true` on the final update. The farthest completed distance in whole metres wins. A player who leaves or stops sending updates for 12 seconds after the start forfeits. Both players can keep reading the result while the room exists.
+
+Racers have 15 minutes to start, and a run ends after 20 minutes on the course. Room data is deleted an hour after creation. Race results are private and have no effect on ranked scores.
+
 ## Local verification and release
 
-Run `node --test backend/test/season.test.js` with Node 22.13 or later. Before running the full Worker locally or uploading a Worker version, restore the original private mail module into its ignored build path. This reads the deployed source and verifies the pinned SHA-256 checksum.
+Run `node --test backend/test/*.test.js` with Node 22.13 or later. Before running the full Worker locally or uploading a Worker version, restore the original private mail module into its ignored build path. This reads the deployed source and verifies the pinned SHA-256 checksum.
 
 ```sh
 node backend/restore-legacy.mjs /path/to/wrangler/bin/wrangler.js
 wrangler versions upload --dry-run --config backend/wrangler.jsonc
 ```
 
+To try **Race a friend** locally, start the Worker with `wrangler dev --local --port 8796 --config backend/wrangler.jsonc`. Start Vite with `MAMDANI_DISTANCE_RACE_API` set to `http://127.0.0.1:8796` and open the game in two browser windows. The override routes only multiplayer requests to the local Worker.
+
 Apply the additive migrations to `game-d1` before activating the Worker version. Upload with `wrangler versions upload --config backend/wrangler.jsonc --keep-vars`, verify the inherited bindings, then activate the uploaded version with `wrangler versions deploy`. Restoring the preceding Worker version rolls back the API while retaining season data. Version deployment preserves the custom domain and cron triggers.
+
+The first distance-race release creates the `DistanceRaceRoom` Durable Object namespace. Apply its migration with `wrangler deploy --config backend/wrangler.jsonc --keep-vars` before publishing the web game that calls the new routes.
 
 ## Wiping the season board
 

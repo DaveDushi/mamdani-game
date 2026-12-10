@@ -4,6 +4,7 @@ import { Group, Mesh, MeshBasicMaterial, Scene } from 'three';
 import { CentralPark } from '../game/CentralPark.js';
 import { parkRoute, parkStart } from '../game/ParkRoute.js';
 import { ParkArt } from '../game/ParkArt.js';
+import { PowerupManager } from '../game/PowerupManager.js';
 import { courseSpeed } from '../game/Course.js';
 import { streetClear } from '../game/Crossings.js';
 
@@ -33,7 +34,8 @@ function fixture() {
     const player = { currentLane: 0, mesh: new Group(), isGrounded: true, slideTimer: 1 / 60, iceTimer: 0, confusionTimer: 0 };
     player.mesh.position.x = -2.98;
     const run = { world: { distance: plan.entry - 1, speed }, player, input: { pressed: new Set(['left']) },
-        raceSchedule: { rivals: [] }, familyWins: 6, busRide: { active: false }, notify() {} };
+        raceSchedule: { rivals: [] }, familyWins: 6, busRide: { active: false },
+        powerupManager: new PowerupManager(new Scene()), notify() {} };
     return { ride, run, plan, boards: () => boards };
 }
 
@@ -67,6 +69,46 @@ test('passing the dock in the left lane or driving a bus stays on the street', (
     ride.update(run);
     run.world.distance = plan.entry + 1;
     ride.update(run);
+    assert.equal(boards(), 0);
+    assert.equal(run.powerupManager.powerups.length, 0);
+});
+
+test('the e-bike exit pays one random power-up when the rider rejoins Fifth Avenue', t => {
+    for (const [roll, expected] of [[.01, 'fastFreeBus'], [.76, 'covidMask']]) {
+        const { run, ride, plan } = fixture();
+        const powers = run.powerupManager;
+        const random = t.mock.method(Math, 'random', () => roll);
+        ride.update(run);
+        run.input.pressed.clear();
+        run.world.distance = plan.entry + .5;
+        ride.update(run);
+        random.mock.restore();
+
+        const start = run.world.distance;
+        run.world.distance = plan.exit;
+        ride.update(run);
+        powers.update((plan.exit - start) / run.world.speed, run.world.speed);
+        assert.equal(powers.checkCollisions(run.player), null);
+
+        run.world.distance += 3;
+        ride.update(run);
+        powers.update(3 / run.world.speed, run.world.speed);
+        assert.equal(powers.checkCollisions(run.player), expected);
+        assert.equal(powers.checkCollisions(run.player), null);
+    }
+});
+
+test('a street-only run keeps Fifth Avenue visible without offering the bike route', () => {
+    const { run, ride, plan, boards } = fixture();
+    ride.reset();
+    run.world.distance = plan.entry - 1;
+    ride.update(run, false);
+    run.world.distance = plan.entry + 1;
+    ride.update(run, false);
+    assert.equal(ride.art.ground.visible, true);
+    assert.equal(ride.art.ground.position.z, run.world.distance - parkStart(run.world.distance));
+    assert.equal(ride.art.route.visible, false);
+    assert.equal(run.player.mesh.position.x, -2.98);
     assert.equal(boards(), 0);
 });
 

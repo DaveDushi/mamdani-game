@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Box3, Group, MeshStandardMaterial, Scene, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { courseSpeed, streetCourse } from '../game/Course.js';
+import { distanceRaceRandom } from '../game/DistanceRaceCourse.js';
 import { busyStreet } from '../game/StreetFiller.js';
 import { stretchLine, stretchThemes } from '../game/Stretches.js';
 import { ObstacleManager } from '../game/ObstacleManager.js';
@@ -569,6 +570,34 @@ function createTraffic() {
         delete globalThis.document;
     }
 }
+
+test('a room seed gives both racers the same obstacles and pickups across independent runs', () => {
+    function viewAt(seed, distance, stride, readAhead) {
+        const traffic = createTraffic();
+        traffic.reset('day', distanceRaceRandom(seed));
+        if (readAhead) traffic.peekRowsThrough(distance + 350);
+        for (let at = 0; at < distance;) {
+            const metres = Math.min(stride, distance - at);
+            at += metres;
+            const speed = courseSpeed(at);
+            const dt = metres / speed;
+            traffic.update(dt, speed, at);
+            traffic.powerups.update(dt, speed);
+        }
+        const ahead = ({ mesh }) => mesh.position.z < -1 && mesh.position.z > -230;
+        const placement = ({ mesh }) => [mesh.position.x.toFixed(6), (distance - mesh.position.z).toFixed(6)];
+        return {
+            traffic: traffic.obstacles.filter(ahead).map(obstacle => [obstacle.key, ...placement(obstacle)]),
+            pickups: traffic.powerups.powerups.filter(ahead).map(pickup => [pickup.type, ...placement(pickup)])
+        };
+    }
+
+    const view = viewAt(4294967294, 260, 1, false);
+    assert.deepEqual(viewAt(4294967294, 260, 9, true), view);
+    assert.notDeepEqual(viewAt(4294967295, 260, 9, true), view);
+    assert.ok(view.traffic.some(([key]) => key === 'gateBlock'));
+    assert.ok(view.pickups.some(([type]) => type === 'kafiyeh' || type === 'rainbow' || type === 'covidMask'));
+});
 
 test('all generated pieces are pooled and painted lane cues lead to one collectible stamp', () => {
     const traffic = createTraffic();

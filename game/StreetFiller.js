@@ -3,13 +3,15 @@ import { courseSpeed } from './Course.js';
 
 // Parked and standing traffic between the rows. It only takes lanes that no route through the
 // neighbouring rows can use, so the street fills up without asking for another move.
-const CLEAR_BEFORE = .42;
+const CLEAR_BEFORE = .46;
 // Nobody comes through a wall or a crowd, so traffic can stand right behind one.
-const CLEAR_WALL = .16;
+const CLEAR_WALL = .3;
 // A runner may have jumped or ducked the last thing in this lane and still be in the move.
 const CLEAR_LANDING = .7;
 const CLEAR_AFTER = .24;
-const SPACING = .26;
+// How often a free spot is taken.
+const SHARE = .55;
+const SPACING = .6;
 const stunts = ['taxi', 'trashPile', 'halal', 'scaffold'];
 const furniture = ['taxi', 'taxi', 'halal', 'scaffold', 'protest', 'trashPile'];
 
@@ -43,7 +45,7 @@ function fillers(before, after, loose, mode) {
         if (last < first) continue;
         const count = Math.min(4, 1 + Math.floor((last - first) / Math.max(7, speed * SPACING)));
         for (let i = 0; i < count; i++) {
-            if (random() > .9) continue;
+            if (random() > SHARE) continue;
             const distance = Math.round(first + (last - first) * (count === 1 ? .5 : i / (count - 1)));
             const piece = furniture[Math.floor(random() * furniture.length)];
             if (!spots.has(distance)) spots.set(distance, []);

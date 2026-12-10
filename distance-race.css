@@ -1,0 +1,84 @@
+.home-extras:has(#distance-race-btn:not([hidden])) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.home-extras:has(#distance-race-btn:not([hidden])) svg {
+    display: none;
+}
+.distance-race-sheet {
+    width: min(100%, 420px);
+}
+.distance-race-sheet .sheet-body {
+    display: grid;
+    gap: 14px;
+}
+.distance-race-sheet :is(#distance-race-entry, #distance-race-lobby, form) {
+    display: grid;
+    gap: 9px;
+}
+.distance-race-sheet p {
+    margin: 0;
+}
+#distance-race-status:empty {
+    display: none;
+}
+.distance-race-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.distance-race-row button {
+    margin-left: auto;
+}
+#distance-race-code {
+    flex: 1;
+    min-width: 100px;
+    margin: 0;
+    text-transform: uppercase;
+}
+#distance-race-room-code {
+    display: block;
+    font-family: monospace;
+    font-size: 20px;
+    letter-spacing: .08em;
+}
+.distance-race-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    border-block: 1px solid #b2ad9f;
+}
+.distance-race-results div {
+    padding: 8px;
+}
+.distance-race-results div + div {
+    border-left: 1px solid #b2ad9f;
+}
+.distance-race-results dd {
+    margin: 2px 0 0;
+    font: 700 24px/1 Condensed, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.distance-race-metrics,
+#distance-race-quit,
+#hud.is-distance-race :is(.run-metrics, #multiplier, #pause-btn, #race-checkpoint) {
+    display: none;
+}
+#hud.is-distance-race .distance-race-metrics {
+    display: flex;
+    gap: 5px;
+    margin: 0;
+}
+.distance-race-metrics dd {
+    margin: 0;
+}
+.distance-race-metrics .pace {
+    min-width: 56px;
+}
+.distance-race-metrics .pace + .pace {
+    color: #a9edf3;
+}
+#hud.is-distance-race #distance-race-quit {
+    display: block;
+    font: 700 14px/1 Condensed, sans-serif;
+}

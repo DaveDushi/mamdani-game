@@ -103,7 +103,10 @@ export class PowerupManager {
         for (let i = this.powerups.length - 1; i >= 0; i--) this.remove(i);
         this.previousPlayerX = this.previousPlayerY = undefined;
     }
-    spawnPowerup(lane, z, type = this.types[Math.floor(Math.random() * this.types.length)]) {
+    randomType() {
+        return this.types[Math.floor(Math.random() * this.types.length)];
+    }
+    spawnPowerup(lane, z, type = this.randomType()) {
         const pickup = this.pool[type].pop() || { mesh: this.models[type].clone(), type };
         pickup.halo ??= pickup.mesh.getObjectByName('halo');
         pickup.pool ??= pickup.mesh.getObjectByName('glowPool');

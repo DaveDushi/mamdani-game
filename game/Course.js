@@ -27,12 +27,12 @@ const patterns = [
 
 const tiers = [
     { at: 0,     seconds: 1.14, move: .42, minimum: 2, maximum: 3 },
-    { at: 350,   seconds: .77, move: .58, minimum: 3, maximum: 5 },
-    { at: 1400,  seconds: .67, move: .66, minimum: 5, maximum: 7 },
-    { at: 3500,  seconds: .64, move: .75, minimum: 6, maximum: 9 },
-    { at: 8500,  seconds: .62, move: .84, minimum: 7, maximum: 11 },
-    { at: 22000, seconds: .60, move: .91, minimum: 8, maximum: 13 },
-    { at: 50000, seconds: .58, move: .96, minimum: 10, maximum: 16 }
+    { at: 350,   seconds: .90, move: .56, minimum: 2, maximum: 4 },
+    { at: 1400,  seconds: .80, move: .64, minimum: 4, maximum: 6 },
+    { at: 3500,  seconds: .74, move: .74, minimum: 5, maximum: 8 },
+    { at: 8500,  seconds: .69, move: .84, minimum: 6, maximum: 10 },
+    { at: 22000, seconds: .64, move: .91, minimum: 8, maximum: 13 },
+    { at: 50000, seconds: .60, move: .96, minimum: 10, maximum: 16 }
 ];
 
 const longRun = [
@@ -107,7 +107,7 @@ export function* streetCourse(random = Math.random, mode = 'day', isOvertime = (
 
     function advance(seconds, jump) {
         // Leave time to land and take off again from either option in a fork.
-        if (previousJump && jump) seconds = Math.max(seconds, .93);
+        if (previousJump && jump) seconds = Math.max(seconds, .96);
         seconds = Math.max(seconds, hold);
         hold = .60;
         previousJump = jump;
@@ -249,7 +249,7 @@ export function* streetCourse(random = Math.random, mode = 'day', isOvertime = (
         if (style === 'team') {
             slots[third] = 'horseCarriage';
             previous = [exitLane];
-        } else if (style === 'horse' && random() < .65) {
+        } else if (style === 'horse' && random() < .4) {
             // The way round is down one side only.
             slots[third] = dressed(pick(street.blockers, random), random);
             previous = [exitLane];
@@ -362,7 +362,7 @@ export function* streetCourse(random = Math.random, mode = 'day', isOvertime = (
     }
 
     function breakTime() {
-        return Math.max(.84 - pressure * .03, tier.seconds + .08 - pressure * .02) + random() * Math.max(.1, .22 - pressure * .03);
+        return Math.max(.94 - pressure * .04, tier.seconds + .11 - pressure * .02) + random() * Math.max(.12, .30 - pressure * .05);
     }
 
     function* breather() {
@@ -439,7 +439,7 @@ export function* streetCourse(random = Math.random, mode = 'day', isOvertime = (
     function chooseStunt(planned) {
         // More low runs at marathon pace keep the beat moving while the player lands.
         const options = previousJump && effort >= 50000 ? marathonLanding :
-            previousJump && effort >= 800 ? afterJump : stunts;
+            previousJump && effort >= 1400 ? afterJump : stunts;
         const mayFork = reachableLanes().length > 1;
         const allowed = options.filter(type => (repeated < 2 || type !== lastStunt) && (mayFork || type !== 'choice'));
         const gate = allowed.includes(planned) ? planned : pick(allowed, random);
@@ -453,7 +453,7 @@ export function* streetCourse(random = Math.random, mode = 'day', isOvertime = (
         const gap = timing ?? (roll < .36 ? -.06 - random() * .08 : roll < .86 ? -.04 + random() * .11 : .14 + random() * .18);
         const recovery = distance < 450 ? 1.02 : first ? .70 : .60;
         const seconds = Math.max(recovery, tier.seconds + gap - pressure * .026);
-        const arrival = Math.max(.96 - pressure * .02, seconds) + random() * Math.max(.06, .16 - pressure * .02);
+        const arrival = Math.max(1.02 - pressure * .02, seconds) + random() * Math.max(.08, .22 - pressure * .03);
         switch (beat) {
             case 'dolly': return movingRow('delivery-dolly', arrival, move);
             case 'boom': return movingRow('signal-boom', arrival, move);

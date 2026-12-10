@@ -29,6 +29,7 @@ export class CentralPark {
         this.active = this.bike.visible = false;
         this.width = this.bend = this.heading = this.cameraOffset = 0;
         this.label = '';
+        if (this.plan) this.art.setRoute(null, 0);
         this.start = this.plan = null;
         this.lastAt = 0;
         this.art.ground.visible = this.art.route.visible = false;
@@ -37,9 +38,13 @@ export class CentralPark {
     laneX(lane) {
         return bikeLaneX(lane, this.width) + this.bend;
     }
-    update(run) {
-        const { world, player, raceSchedule: schedule } = run;
+    update(run, allowBike = true) {
+        const { world } = run;
         const at = world.distance, speed = world.speed, start = parkStart(at);
+        this.art.update(at, start);
+        if (!allowBike) return;
+
+        const { player, raceSchedule: schedule } = run;
         const from = this.lastAt;
         this.lastAt = at;
         const rival = schedule.rivals[run.familyWins];
@@ -47,7 +52,6 @@ export class CentralPark {
         const final = rival?.index === RIVALS.length - 1;
         const next = !rival || final && !schedule.qualified ? Infinity : final ? at : rival.at;
         this.label = '';
-        this.art.update(at, start);
         if (start !== this.start) this.art.route.visible = false;
         if (start !== this.start && at >= start - Math.max(195, speed * 2.7) && at < start + PARK_LENGTH) {
             this.start = start;
@@ -82,6 +86,7 @@ export class CentralPark {
             this.nextGate = this.lastLane = 0;
             this.steered = false;
             this.cycle.reset().play();
+            run.powerupManager.spawnPowerup(bikeLaneX(0, 0), at - plan.exit - 3);
             run.notify('Central Park · Ride the gaps');
         }
         const oldX = this.laneX(player.currentLane);

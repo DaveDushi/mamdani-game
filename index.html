@@ -25,6 +25,7 @@
         <link rel="stylesheet" href="./race-panel.css" />
         <link rel="stylesheet" href="./home.css" />
         <link rel="stylesheet" href="./hud.css" />
+        <link rel="stylesheet" href="./distance-race.css" />
     </head>
     <body>
         <svg class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -125,6 +126,7 @@
                         </div>
                     </dl>
                     <div class="home-extras">
+                        <button type="button" id="distance-race-btn">Race a friend</button>
                         <button type="button" id="shop-btn"><svg aria-hidden="true"><use href="#i-shirt" /></svg>Shop</button>
                         <button type="button" id="instructions-btn"><svg aria-hidden="true"><use href="#i-game" /></svg>How to play</button>
                         <button type="button" id="rankings-btn" title="Global leaderboard for Day Run and Night Shift"><svg aria-hidden="true"><use href="#i-cup" /></svg>Leaderboard</button>
@@ -147,6 +149,10 @@
             <div id="danger" aria-hidden="true"></div>
             <div class="hud-top">
                 <div class="run-board">
+                    <dl class="distance-race-metrics" aria-label="Race distances">
+                        <div class="pace"><dt>You</dt><dd id="distance-race-you">0 m</dd></div>
+                        <div class="pace"><dt>Rival</dt><dd id="distance-race-rival">0 m</dd></div>
+                    </dl>
                     <div class="run-metrics">
                         <div class="distance"><small>Score</small><b id="score">0</b></div>
                         <div class="pace"><small>Metres</small><b id="metres">0</b></div>
@@ -168,6 +174,7 @@
                 <button id="pause-btn" class="tool" aria-label="Pause run">
                     <svg><use href="#i-pause" /></svg>
                 </button>
+                <button id="distance-race-quit" class="tool" type="button">Quit race</button>
             </div>
             <div class="hud-lower">
                 <div id="wire-flash" hidden><b id="wire-source">City wire</b><span id="wire-copy"></span></div>
@@ -197,6 +204,38 @@
                 <span>Resuming in</span><strong id="count-digit">3</strong>
             </div>
         </div>
+        <section id="distance-race-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="distance-race-title">
+            <div class="paper sheet distance-race-sheet">
+                <header class="sheet-head"><h2 id="distance-race-title">Race a friend</h2></header>
+                <div class="sheet-body">
+                    <div id="distance-race-entry">
+                        <p>Same course. Farthest runner wins.</p>
+                        <button id="distance-race-create" class="solid" type="button">Create race</button>
+                        <form id="distance-race-join">
+                            <label for="distance-race-code">Invite code</label>
+                            <div class="distance-race-row">
+                                <input id="distance-race-code" name="code" type="text" required minlength="8" maxlength="8"
+                                    autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                                <button id="distance-race-join-btn" class="plain" type="submit">Join race</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div id="distance-race-lobby" hidden>
+                        <div id="distance-race-invite" class="distance-race-row">
+                            <span>Invite code <strong id="distance-race-room-code"></strong></span>
+                            <button id="distance-race-copy" class="plain" type="button">Copy invite link</button>
+                        </div>
+                        <dl id="distance-race-results" class="distance-race-results" hidden>
+                            <div><dt>You</dt><dd id="distance-race-your-result"></dd></div>
+                            <div><dt>Rival</dt><dd id="distance-race-rival-result"></dd></div>
+                        </dl>
+                        <button id="distance-race-ready" class="solid" type="button">Ready</button>
+                    </div>
+                    <p id="distance-race-status" role="status"></p>
+                    <button id="distance-race-leave" class="plain" type="button">Back to menu</button>
+                </div>
+            </div>
+        </section>
         <section id="pause-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
             <div class="paper sheet pause-sheet">
                 <header class="sheet-head"><h2 id="pause-title">Paused</h2><b id="pause-mode"></b></header>

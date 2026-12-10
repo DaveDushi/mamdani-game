@@ -1,6 +1,7 @@
 import legacy from './legacy.js';
 import { PREFIX, seasonRequest } from './season.js';
 import { appStorePage } from './app-store-pages.js';
+import { DISTANCE_RACE_PREFIX, distanceRaceRequest } from './distance-race.js';
 
 const oldOrigins = new Set(['https://mamdanirun.cc', 'https://www.mamdanirun.cc']);
 const oldDomainCutoff = Date.parse('2026-11-21T14:00:00Z');
@@ -38,9 +39,10 @@ export default {
             const page = appStorePage(path);
             if (page) return page;
         }
-        const result = path.startsWith(PREFIX)
-            ? await seasonRequest(request, env)
-            : await legacyRequest(request, env, ctx, path);
+        let result;
+        if (path.startsWith(DISTANCE_RACE_PREFIX)) result = await distanceRaceRequest(request, env, path);
+        else if (path.startsWith(PREFIX)) result = await seasonRequest(request, env);
+        else result = await legacyRequest(request, env, ctx, path);
         const response = new Response(result.body, result);
         const allowedOrigin = oldOrigin || origin === 'https://www.mamdanirun.com' ? origin : env.CORS || 'https://mamdanirun.com';
         response.headers.set('Access-Control-Allow-Origin', allowedOrigin);

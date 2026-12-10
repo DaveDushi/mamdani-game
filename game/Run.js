@@ -28,6 +28,8 @@ import { RaceStage } from './RaceStage.js';
 import { CITY_REVEAL, DANCE_HOLD, FINISH_HOLD, RACE_RUNOUT, frameOpenBlock } from './RaceFinish.js';
 import { courseSpeed } from './Course.js';
 import { stretchLine } from './Stretches.js';
+import { distanceRaceRandom } from './DistanceRaceCourse.js';
+import { DistanceRaceGhost } from './DistanceRaceGhost.js';
 
 const STEP = 1 / 60;
 const RACE_WARNING_SECONDS = 3;
@@ -187,8 +189,10 @@ export class Run {
         }
     }
 
-    start(mode = 'day', speedLevel = 0, recordProvider, powerLevels = {}) {
+    start(mode = 'day', speedLevel = 0, recordProvider, powerLevels = {}, distanceRace = null) {
         this.stop();
+        this.distanceRace = distanceRace;
+        if (distanceRace) this.distanceRaceGhost ??= new DistanceRaceGhost(this.scene, this.cast.mayor);
         this.runType = mode;
         this.speedLevel = speedLevel;
         this.heatwave = new Heatwave();
@@ -202,8 +206,9 @@ export class Run {
         this.player.powerLevels = powerLevels;
         this.trump.reset();
         this.powerupManager.reset();
-        this.firstRun = !this.veteran;
-        this.obstacleManager.reset(mode, Math.random, () => this.world.overtime, this.firstRun);
+        this.firstRun = !distanceRace && !this.veteran;
+        this.obstacleManager.reset(mode, distanceRace ? distanceRaceRandom(distanceRace.seed) : Math.random,
+            () => this.world.overtime, this.firstRun);
         this.particles.reset();
         this.scoreManager.reset();
         this.reportedAuditGross = 0;
@@ -241,6 +246,11 @@ export class Run {
         this.resize();
         this.updateHud();
         this.beginMotion();
+    }
+
+    distanceRaceSample() {
+        const { x, y } = this.player.mesh.position;
+        return { distance: this.world.distance, x, y, slide: this.player.slidePose > 0.5 };
     }
 
     follow(dt) {
@@ -296,6 +306,8 @@ export class Run {
     }
 
     stop() {
+        this.distanceRace = null;
+        this.distanceRaceGhost?.hide();
         if (this.capture) {
             this.trump.reset();
             this.player.mesh.visible = this.capture.playerVisible;
@@ -437,12 +449,14 @@ export class Run {
             secondary.push('78° Heatwave · ' + Math.ceil(this.heatwave.remaining) + 's', '2× style · 5-stamp streaks');
         }
         const effect = secondary.join('\n');
-        const schedule = this.raceSchedule;
-        const next = schedule.rivals[this.familyWins];
-        this.raceApproach.paint(approachCopy(
-            schedule, next, this.scoreManager.metres, this.world.speed,
-            this.trump.hot, this.preparedRivals.has(next?.id)
-        ), this.trump.hot);
+        if (!this.distanceRace) {
+            const schedule = this.raceSchedule;
+            const next = schedule.rivals[this.familyWins];
+            this.raceApproach.paint(approachCopy(
+                schedule, next, this.scoreManager.metres, this.world.speed,
+                this.trump.hot, this.preparedRivals.has(next?.id)
+            ), this.trump.hot);
+        }
         this.paintChase();
         for (const [key, value] of [
             ['score', this.scoreManager.getDisplayScore()],
@@ -676,7 +690,7 @@ export class Run {
         }
         this.bulletin(message, 'Race desk', true);
         this.clearRaceChute();
-        this.updateHud();
+        this.activatePowerup(this.powerupManager.randomType());
         this.pause();
         this.renderCourse(1);
         this.resume();
@@ -684,6 +698,12 @@ export class Run {
 
     endRun(cause) {
         this.mode = 'ended';
+        if (this.distanceRace) {
+            this.setTension(0);
+            this.sound.music(false, true);
+            this.distanceRace.finish(this.distanceRaceSample());
+            return;
+        }
         this.finishFirstRun();
         this.raceApproach.warn(null);
         this.setTension(0);
@@ -745,8 +765,12 @@ export class Run {
             this.racePanel.paint(this.race, ready);
         } else {
             this.follow(dt);
-            const schedule = this.raceSchedule;
-            this.raceApproach.place(schedule.rivals[this.familyWins], this.world.distance, schedule.initialRecordPending, schedule.qualified);
+            if (this.distanceRace) {
+                this.distanceRaceGhost.update(dt, this.world.distance, this.distanceRace.rival());
+            } else {
+                const schedule = this.raceSchedule;
+                this.raceApproach.place(schedule.rivals[this.familyWins], this.world.distance, schedule.initialRecordPending, schedule.qualified);
+            }
             this.renderer.render(this.scene, this.camera);
         }
     }
@@ -770,7 +794,7 @@ export class Run {
         this.elapsed += dt;
         const wasCycling = this.parkRide.active;
         world.update(dt);
-        this.parkRide.update(this);
+        this.parkRide.update(this, !this.distanceRace);
         if (this.busRide.active) {
             this.input.isJustPressed('up');
             this.input.isJustPressed('down');
@@ -812,19 +836,7 @@ export class Run {
         player.events.length = 0;
         const power = powers.checkCollisions(player);
         if (power && (power !== 'fastFreeBus' || (!this.busRide.active && !this.parkRide?.active))) {
-            if (power === 'fastFreeBus') this.busRide.board(player, powerupSeconds(power, player.powerLevels[power]));
-            else player.activatePowerup(power);
-            this.pickupOrder = this.pickupOrder.filter(type => type !== power);
-            this.pickupOrder.push(power);
-            this.pickupDuration[power] = player[power + 'Timer'];
-            this.updateHud();
-            this.pickupRing.material.color.set({ kafiyeh: 0xffde86, covidMask: 0x87f2f5, rainbow: 0xffa2dc, fastFreeBus: 0x86d6ff }[power]);
-            this.pulseTime = 0.72;
-            this.pickupRing.visible = true;
-            this.sound.play('power');
-            this.sound.play(power);
-            impact();
-            particles.spawnParticles(player.mesh.position, 14, 0xf0d997, 1.2);
+            this.activatePowerup(power);
         }
         if (player.covidMaskTimer > 0) traffic.clear(world.speed * (player.covidMaskTimer + MASK_RUNOUT_SECONDS));
         if (player.hasRainbow) {
@@ -887,7 +899,7 @@ export class Run {
             if (!safe && (hit === 'wall' || trump.isChasing)) {
                 this.sound.play('end');
                 impact(true);
-                if (trump.isChasing) this.startCapture(hit);
+                if (trump.isChasing && !this.distanceRace) this.startCapture(hit);
                 else this.endRun(hit);
                 return;
             }
@@ -953,6 +965,7 @@ export class Run {
             this.updateHud();
             this.hudTimer = 0.08;
         }
+        if (this.distanceRace) return;
         const { metres } = score;
         const schedule = this.raceSchedule;
         schedule.update(score.getDisplayScore(), this.familyWins, this.elapsed, metres);
@@ -978,6 +991,23 @@ export class Run {
             this.noticeTime = 0;
         }
         if (event && this.noticeTime <= 0) this.notify(event === 'start' ? '78° Heatwave' : 'Heatwave over', 'weather');
+    }
+
+    activatePowerup(power) {
+        const { player } = this;
+        if (power === 'fastFreeBus') this.busRide.board(player, powerupSeconds(power, player.powerLevels[power]));
+        else player.activatePowerup(power);
+        this.pickupOrder = this.pickupOrder.filter(type => type !== power);
+        this.pickupOrder.push(power);
+        this.pickupDuration[power] = player[power + 'Timer'];
+        this.updateHud();
+        this.pickupRing.material.color.set({ kafiyeh: 0xffde86, covidMask: 0x87f2f5, rainbow: 0xffa2dc, fastFreeBus: 0x86d6ff }[power]);
+        this.pulseTime = 0.72;
+        this.pickupRing.visible = true;
+        this.sound.play('power');
+        this.sound.play(power);
+        impact();
+        this.particles.spawnParticles(player.mesh.position, 14, 0xf0d997, 1.2);
     }
 
     collect(count = 1) {

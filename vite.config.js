@@ -1,10 +1,15 @@
 import { defineConfig } from 'vite';
 
+const apiProxy = {
+    changeOrigin: true,
+    rewrite: path => path.replace(/^\/game-api/, '')
+};
+const distanceRaceApi = process.env.MAMDANI_DISTANCE_RACE_API;
 const gameApi = {
+    ...(distanceRaceApi ? { '/game-api/distance-race/': { ...apiProxy, target: distanceRaceApi } } : {}),
     '/game-api': {
-        target: 'https://api.mamdanirun.com',
-        changeOrigin: true,
-        rewrite: path => path.replace(/^\/game-api/, '')
+        ...apiProxy,
+        target: 'https://api.mamdanirun.com'
     }
 };
 
