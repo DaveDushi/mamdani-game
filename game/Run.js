@@ -766,7 +766,7 @@ export class Run {
         } else {
             this.follow(dt);
             if (this.distanceRace) {
-                this.distanceRaceGhost.update(dt, this.world.distance, this.distanceRace.rival());
+                this.distanceRaceGhost.update(dt, this.world.distance, this.player.mesh.position.x, this.distanceRace.rival());
             } else {
                 const schedule = this.raceSchedule;
                 this.raceApproach.place(schedule.rivals[this.familyWins], this.world.distance, schedule.initialRecordPending, schedule.qualified);

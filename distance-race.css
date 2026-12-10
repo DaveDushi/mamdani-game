@@ -1,9 +1,3 @@
-.home-extras:has(#distance-race-btn:not([hidden])) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.home-extras:has(#distance-race-btn:not([hidden])) svg {
-    display: none;
-}
 .distance-race-sheet {
     width: min(100%, 420px);
 }

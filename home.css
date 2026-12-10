@@ -17,7 +17,7 @@
     overflow: auto;
 }
 
-.home-footer, .home-extras, .home-extras button {
+.home-footer, .home-utilities, .home-extras button, .home-race {
     display: flex;
     align-items: center;
 }
@@ -27,13 +27,13 @@
 .home-extras button {
     min-height: 44px;
     justify-content: center;
-    gap: 7px;
-    padding: 0 4px;
-    font-size: 15px;
+    gap: 5px;
+    padding: 0 3px;
+    font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
 }
-.home-extras button:hover { color: var(--vermillion); }
+.home-extras button:hover, .home-race:hover { color: var(--vermillion); }
 
 .home-spread {
     display: grid;
@@ -134,6 +134,16 @@
     font-size: clamp(26px, 2.5vw, 39px);
 }
 .home-console .play:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--print); }
+.home-race {
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    font-weight: 700;
+}
+.home-race svg, .home-extras svg { width: 16px; height: 16px; flex: none; }
+.home-race:not([hidden]) + .home-stats { margin-top: 0; }
 .home-stats {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);
@@ -152,12 +162,16 @@
 #takeover-skyline .taken .lot { display: none; }
 #takeover-skyline .taken .slab { display: inline; fill: var(--vermillion); }
 #takeover-skyline .taken .panes { display: inline; stroke: #f6eedb; stroke-width: 1.6; }
-.home-extras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
-.home-extras button { padding-inline: 3px; border: 1px solid #b2ad9f; }
-.home-extras button:hover { background: #e4dbc7; }
-#rankings-btn { background: var(--print); color: var(--sheet); border-color: var(--print); }
-#rankings-btn:hover { background: #354a57; }
-@media (max-width: 375px) { .home-extras svg { display: none; } }
+.home-extras {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 2px;
+    container-type: inline-size;
+}
+.home-extras button + button { border-left: 1px solid #b2ad9f; }
+.home-extras button:hover { background: #ede3ce; }
+@container (max-width: 320px) { .home-extras svg { display: none; } }
+@container (max-width: 260px) { .home-extras button { font-size: 13px; padding-inline: 1px; } }
 .home-console .load-status {
     z-index: 1;
     inset: auto 0 0;
@@ -188,14 +202,14 @@
 }
 .home-footer {
     min-height: calc(clamp(44px, 5.8svh, 64px) + var(--home-bottom));
-    padding-bottom: var(--home-bottom);
+    padding-bottom: calc(9px + var(--home-bottom));
     flex-wrap: wrap;
     gap: 0 clamp(6px, 2vw, 24px);
     background: var(--print);
     color: var(--sheet);
     font-size: 14px;
 }
-.home-disclaimer { flex: 1 0 100%; margin: 0; padding-top: 6px; font-size: 11px; line-height: 1.25; }
+.home-disclaimer { flex: 1 0 100%; margin: 0; color: #d5cdbc; font-size: 11px; line-height: 1.35; }
 .home-coffee {
     display: inline-flex;
     align-items: center;
@@ -204,11 +218,12 @@
     text-decoration: underline;
     text-underline-offset: .2em;
     white-space: nowrap;
+    font-size: 13px;
 }
 #start-screen :is(button, a):focus-visible { outline-color: #0877a0; outline-offset: 1px; z-index: 2; }
-.home-footer button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: inherit; font-weight: 700; }
+.home-footer button { min-height: 44px; padding: 0 4px; color: inherit; font-weight: 700; white-space: nowrap; }
 .home-footer button:hover { color: var(--gold); }
-.home-footer #settings-btn { margin-left: auto; }
+.home-utilities { margin-left: auto; gap: clamp(6px, 2vw, 16px); }
 #start-screen .home-footer :is(button, a):focus-visible { outline-color: var(--gold); outline-offset: -3px; }
 
 /* The phone cover follows a newspaper front page: headline, illustration, then play. */
@@ -232,8 +247,6 @@
     }
     .home-modes .menu-wallet { margin-top: 5px; font-size: 13px; }
     .home-console .play { height: clamp(48px, 6.9svh, 66px); margin-top: clamp(8px, 1.6svh, 16px); font-size: clamp(27px, 6.8vw, 38px); }
-    .home-extras { margin-top: 6px; }
-    .home-extras button { font-size: 14px; }
     .wire.home-wire { gap: clamp(10px, 3vw, 20px); min-height: 44px; }
 }
 
@@ -266,8 +279,6 @@
     #takeover-skyline { height: 25px; max-width: 86px; }
     .home-sound { right: auto; left: max(10px, env(safe-area-inset-left)); }
     .home-console .play { height: 46px; margin-top: 5px; font-size: 25px; }
-    .home-extras { margin-top: 6px; }
-    .home-extras svg { display: none; }
     .wire.home-wire { min-height: 44px; gap: 15px; }
 }
 @media (max-width: 359px) {

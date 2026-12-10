@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { movementClip, StreetBalance } from './Locomotion.js';
 export { loadCast, loadMayor } from './Cast.js';
 
 export class RunnerModel {
     constructor(asset, chaser = false) {
         this.root = new THREE.Group();
-        this.figure = asset.scene;
+        this.figure = chaser ? asset.scene : cloneRig(asset.scene);
         this.root.add(this.figure);
         this.figure.updateMatrixWorld(true);
         this.sockets = {};
@@ -26,8 +27,12 @@ export class RunnerModel {
         if (!chaser) {
             this.suits = new Map([['default', outfit]]);
             this.headwear = new Map();
-            for (const piece of [...asset.apparel.children]) {
-                if (piece.name.startsWith('Suit_')) this.addOutfit(piece.name.slice(5), { scene: asset.apparel });
+            const apparel = cloneRig(asset.apparel);
+            apparel.traverse(part => {
+                if (part.isSkinnedMesh) part.material = part.material.clone();
+            });
+            for (const piece of [...apparel.children]) {
+                if (piece.name.startsWith('Suit_')) this.addOutfit(piece.name.slice(5), { scene: apparel });
                 else if (!piece.isBone && !piece.name.startsWith('Head_')) this.attachClothing(piece);
             }
             this.scarf = this.figure.getObjectByName('Keffiyeh');

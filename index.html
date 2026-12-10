@@ -110,6 +110,9 @@
                     <button type="button" class="play" id="start-btn">
                         <span>Start Day Run</span>
                     </button>
+                    <button type="button" class="home-race" id="distance-race-btn">
+                        Race a friend<svg aria-hidden="true"><use href="#i-next" /></svg>
+                    </button>
                     <dl class="home-stats">
                         <div class="home-record"><dt id="menu-best-label">Day best</dt><dd id="menu-best">0</dd></div>
                         <div><dt>Score to beat</dt><dd id="menu-record">…</dd></div>
@@ -125,12 +128,11 @@
                             </svg></dd>
                         </div>
                     </dl>
-                    <div class="home-extras">
-                        <button type="button" id="distance-race-btn">Race a friend</button>
+                    <nav class="home-extras" aria-label="Game menu">
                         <button type="button" id="shop-btn"><svg aria-hidden="true"><use href="#i-shirt" /></svg>Shop</button>
                         <button type="button" id="instructions-btn"><svg aria-hidden="true"><use href="#i-game" /></svg>How to play</button>
                         <button type="button" id="rankings-btn" title="Global leaderboard for Day Run and Night Shift"><svg aria-hidden="true"><use href="#i-cup" /></svg>Leaderboard</button>
-                    </div>
+                    </nav>
                     <p class="load-status" role="status" id="load-status" hidden></p>
                 </div>
             </section>
@@ -138,11 +140,13 @@
                 <button id="move-save" type="button" hidden>Copy saved game to mamdanirun.com before Nov 21, 14:00 UTC</button>
             </aside>
             <footer class="home-footer">
-                <p class="home-disclaimer">Unofficial satire. Not affiliated with or endorsed by anyone depicted.</p>
                 <a class="home-coffee" data-support-link href="https://www.buymeacoffee.com/davedushi"
                     target="_blank" rel="noopener noreferrer" hidden>Buy Dave a coffee</a>
-                <button id="settings-btn" type="button"><svg aria-hidden="true"><use href="#i-gear" /></svg>Settings</button>
-                <button id="story-btn" type="button" title="Satire desk and street posters">City Wire</button>
+                <nav class="home-utilities" aria-label="Site menu">
+                    <button id="settings-btn" type="button">Settings</button>
+                    <button id="story-btn" type="button" title="Satire desk and street posters">City Wire</button>
+                </nav>
+                <p class="home-disclaimer">Unofficial satire. Not affiliated with or endorsed by anyone depicted.</p>
             </footer>
         </main>
         <div id="hud" class="hidden">
