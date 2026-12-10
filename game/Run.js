@@ -43,11 +43,11 @@ const FIRST_RUN_SAFE_SECONDS = 10;
 const TAUNT_SECONDS = 22;
 const PARK_STAMPS = 3;
 const RUNNER_FEET = .51, CHASE_FEET = .36;
-const pickups = {
-    fastFreeBus: { title: 'Fast & Free', detail: 'Steer into barriers for up to 8 stamps', short: 'Bus ride' },
-    kafiyeh: { title: 'Allah Akbar', detail: 'Keffiyeh · Collision shield', short: 'Keffiyeh shield' },
-    rainbow: { title: 'Full spectrum immunity', detail: 'Rainbow · Invincible + magnet', short: 'Invincible + magnet' },
-    covidMask: { title: 'listen to Fauci', detail: 'COVID mask · Traffic cleared', short: 'Clear street' }
+const pickupLabels = {
+    fastFreeBus: 'Bus ride',
+    kafiyeh: 'Keffiyeh shield',
+    rainbow: 'Invincible + magnet',
+    covidMask: 'Clear street'
 };
 const moveNames = { cab: 'Clean jump', jump: 'Clean jump', slide: 'Clean slide', sidestep: 'Clean dodge' };
 
@@ -132,7 +132,6 @@ export class Run {
                 'notice',
                 'pickup-card',
                 'pickup-title',
-                'pickup-detail',
                 'pickup-seconds',
                 'pickup-meter',
                 'wire-flash',
@@ -426,14 +425,13 @@ export class Run {
             const remaining = p[primary + 'Timer'];
             if (card.dataset.kind !== primary) {
                 card.dataset.kind = primary;
-                this.hud['pickup-title'].textContent = pickups[primary].title;
-                this.hud['pickup-detail'].textContent = pickups[primary].detail;
+                this.hud['pickup-title'].textContent = pickupLabels[primary];
             }
             const seconds = Math.ceil(remaining) + 's';
             if (this.hud['pickup-seconds'].textContent !== seconds) this.hud['pickup-seconds'].textContent = seconds;
             this.hud['pickup-meter'].style.transform = 'scaleX(' + remaining / this.pickupDuration[primary] + ')';
         }
-        const secondary = active.slice(0, -1).map(type => pickups[type].short + ' · ' + Math.ceil(p[type + 'Timer']) + 's');
+        const secondary = active.slice(0, -1).map(type => pickupLabels[type] + ' · ' + Math.ceil(p[type + 'Timer']) + 's');
         if (p.confusionTimer > 0) secondary.push('Haram! Reversed · ' + Math.ceil(p.confusionTimer) + 's');
         if (this.heatwave.active) {
             secondary.push('78° Heatwave · ' + Math.ceil(this.heatwave.remaining) + 's', '2× style · 5-stamp streaks');
@@ -823,12 +821,6 @@ export class Run {
             this.pickupRing.material.color.set({ kafiyeh: 0xffde86, covidMask: 0x87f2f5, rainbow: 0xffa2dc, fastFreeBus: 0x86d6ff }[power]);
             this.pulseTime = 0.72;
             this.pickupRing.visible = true;
-            if (!this.reduce) {
-                this.hud['pickup-card'].animate(
-                    [{ transform: 'translateY(-5px)', outline: '3px solid #fff3c8' }, { transform: 'none', outline: '0px solid transparent' }],
-                    { duration: 520, easing: 'ease-out' }
-                );
-            }
             this.sound.play('power');
             this.sound.play(power);
             impact();

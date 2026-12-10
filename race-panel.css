@@ -44,7 +44,7 @@
 }
 
 .hud-calls:has(.race-warning:not([hidden])) #pickup-card {
-    grid-area: 2 / 1;
+    grid-row: 2;
 }
 
 .hud-calls:has(.race-warning:not([hidden])) #notice {

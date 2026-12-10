@@ -662,75 +662,31 @@ h1 strong {
 #pickup-card {
     --stripe: #ffe189;
     display: grid;
-    grid-template-columns: clamp(43px, 5.8vmin, 58px) minmax(0, 1fr);
-    grid-area: 1 / 1;
-    justify-self: start;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: end;
     width: max-content;
     max-width: 100%;
     color: #fff9e9;
-    background: #14232b;
-    border-left: 5px solid var(--stripe);
-    box-shadow: 0 2px 6px #07101650;
-    padding: 6px 10px 4px 3px;
-    column-gap: 5px;
+    background: #17252eec;
+    border-left: 3px solid var(--stripe);
+    border-radius: 3px;
+    padding: 4px 7px 3px;
+    gap: 3px;
 }
-#pickup-card::before {
-    content: '';
-    grid-row: 1 / 5;
-    align-self: end;
-    aspect-ratio: 1;
-    background: url('/art/pickup-portraits.webp') left bottom / 300% 100% no-repeat;
-}
-#pickup-card::after {
-    content: 'Picked up';
-    grid-column: 2;
-    grid-row: 1;
-    font: 700 11px/1 Condensed, sans-serif;
-    color: var(--stripe);
-    text-transform: uppercase;
-    letter-spacing: .1em;
-    margin-bottom: 2px;
-}
-.pickup-head { grid-column: 2; grid-row: 2; }
-#pickup-detail { grid-column: 2; grid-row: 3; }
-#pickup-card i { grid-column: 2; grid-row: 4; }
 #pickup-card[data-kind='covidMask'] { --stripe: #a1ecf0; }
-#pickup-card[data-kind='covidMask']::before { background-position-x: center; }
 #pickup-card[data-kind='rainbow'] { --stripe: #ffb6e6; }
-#pickup-card[data-kind='rainbow']::before { background-position-x: right; }
 #pickup-card[data-kind='fastFreeBus'] { --stripe: #8dd6ff; }
-#pickup-card[data-kind='fastFreeBus']::before {
-    content: 'M15';
-    align-self: center;
-    justify-self: center;
-    display: grid;
-    place-items: center;
-    width: 82%;
-    aspect-ratio: 1.18;
-    color: #fff9e9;
-    background: #185a8e;
-    border-top: 4px solid #d5eafa;
-    border-bottom: 3px solid #d5eafa;
-    font: 800 20px/1 Condensed, sans-serif;
-}
 .pickup-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 12px;
-}
-#pickup-title {
-    font: 700 clamp(25px, 2.5vw, 35px)/1 Condensed, sans-serif;
+    gap: 7px;
+    font: 700 14px/1 Barlow, sans-serif;
 }
 #pickup-seconds {
-    font: 700 17px/1 Barlow, sans-serif;
     font-variant-numeric: tabular-nums;
     color: var(--stripe);
-}
-#pickup-detail {
-    display: block;
-    padding-block: 2px 5px;
-    font: 700 clamp(15px, 1.2vw, 17px)/1.1 Barlow, sans-serif;
 }
 #pickup-card i { display: block; height: 3px; background: #48545a; }
 #pickup-meter { display: block; height: 100%; background: var(--stripe); transform-origin: left; }
@@ -808,7 +764,7 @@ h1 strong {
 @media (max-width: 560px) {
     .hud-calls { grid-template-columns: minmax(0, 1fr); }
     #chase-card { grid-area: 1 / 1; }
-    #pickup-card { grid-area: 2 / 1; }
+    #pickup-card { grid-row: 2; }
     #notice { grid-area: 3 / 1; }
 }
 #wire-flash {
