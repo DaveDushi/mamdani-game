@@ -111,7 +111,7 @@
                         <span>Start Day Run</span>
                     </button>
                     <button type="button" class="home-race" id="distance-race-btn">
-                        Race a friend<svg aria-hidden="true"><use href="#i-next" /></svg>
+                        Race with friends<svg aria-hidden="true"><use href="#i-next" /></svg>
                     </button>
                     <dl class="home-stats">
                         <div class="home-record"><dt id="menu-best-label">Day best</dt><dd id="menu-best">0</dd></div>
@@ -153,12 +153,9 @@
             <div id="danger" aria-hidden="true"></div>
             <div class="hud-top">
                 <div class="run-board">
-                    <dl class="distance-race-metrics" aria-label="Race distances">
-                        <div class="pace"><dt>You</dt><dd id="distance-race-you">0 m</dd></div>
-                        <div class="pace"><dt>Rival</dt><dd id="distance-race-rival">0 m</dd></div>
-                    </dl>
+                    <dl class="distance-race-metrics" id="distance-race-metrics" aria-label="Race distances"></dl>
                     <div class="distance-race-spectator pace">
-                        <span>Watching rival</span><b id="distance-race-watch-metres">0 m</b>
+                        <span id="distance-race-watching">Watching rival</span><b id="distance-race-watch-metres">0 m</b>
                     </div>
                     <div class="run-metrics">
                         <div class="distance"><small>Score</small><b id="score">0</b></div>
@@ -214,10 +211,10 @@
         </div>
         <section id="distance-race-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="distance-race-title">
             <div class="paper sheet distance-race-sheet">
-                <header class="sheet-head"><h2 id="distance-race-title" tabindex="-1">Race a friend</h2></header>
+                <header class="sheet-head"><h2 id="distance-race-title" tabindex="-1">Race with friends</h2></header>
                 <div class="sheet-body">
                     <div id="distance-race-entry">
-                        <p>Same course. Farthest runner wins.</p>
+                        <p>2–16 runners. Same course. Farthest runner wins.</p>
                         <button id="distance-race-create" class="solid" type="button">Create race</button>
                         <form id="distance-race-join">
                             <label for="distance-race-code">Invite code</label>
@@ -233,13 +230,15 @@
                             <span>Invite code <strong id="distance-race-room-code"></strong></span>
                             <button id="distance-race-copy" class="plain" type="button">Copy invite link</button>
                         </div>
-                        <dl id="distance-race-results" class="distance-race-results" hidden>
-                            <div><dt>You</dt><dd id="distance-race-your-result"></dd></div>
-                            <div><dt>Rival</dt><dd id="distance-race-rival-result"></dd></div>
-                        </dl>
+                        <dl id="distance-race-results" class="distance-race-results" aria-label="Final standings" hidden></dl>
                         <button id="distance-race-ready" class="solid" type="button">Ready</button>
+                        <button id="distance-race-start" class="solid" type="button" hidden>Start race</button>
                     </div>
                     <p id="distance-race-status" role="status"></p>
+                    <div id="distance-race-watch-picker" hidden>
+                        <label for="distance-race-watch-seat">Runner to watch</label>
+                        <select id="distance-race-watch-seat"></select>
+                    </div>
                     <button id="distance-race-watch" class="solid" type="button" hidden>Watch rival</button>
                     <button id="distance-race-leave" class="plain" type="button">Back to menu</button>
                 </div>

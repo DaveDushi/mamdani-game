@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { distanceRaceRequest, updateDistanceRace } from '../src/distance-race.js';
 
-function fixture() {
+function fixture({ legacy = false } = {}) {
     const rooms = new Map();
     let now = 50_000;
     const env = {
@@ -12,6 +12,10 @@ function fixture() {
                 return {
                     exchange(input) {
                         const { room, result } = updateDistanceRace(rooms.get(code), input, now, 2785289);
+                        if (legacy && room && !rooms.has(code)) {
+                            delete room.capacity;
+                            delete room.open;
+                        }
                         if (room) rooms.set(code, room);
                         return result;
                     }
@@ -32,10 +36,10 @@ function fixture() {
 
 const pose = (distance, x = 0, y = 0, slide = false) => ({ distance, x, y, slide });
 
-async function makeRoom(f) {
+async function makeRoom(f, options) {
     const host = randomUUID();
     const guest = randomUUID();
-    const create = () => f.post(null, { token: host }).then(response => response.json());
+    const create = () => f.post(null, { token: host, ...options }).then(response => response.json());
     const { code } = await create();
     const send = (token, action, data) => f.post(code, { token, action, ...data });
     const poll = (token, data) => send(token, 'sync', data).then(response => response.json());
@@ -177,4 +181,100 @@ test('finish retry is safe and equal displayed distances give a tie', async () =
     await poll(host, { sample: pose(20.3), finished: true });
     assert.equal((await poll(guest, { sample: pose(20.5), finished: true })).winner, 'tie');
     assert.equal((await poll(host, { sample: pose(20.3), finished: true })).winner, 'tie');
+});
+
+test('an open room starts only on the host request after all four joined racers are ready', async () => {
+    const f = fixture();
+    const { host, guest, create, send, poll } = await makeRoom(f, { open: true });
+    const third = randomUUID(), fourth = randomUUID();
+    const start = token => send(token, 'start');
+    const initial = await create();
+    assert.equal(initial.open, true);
+    assert.equal(initial.capacity, 16);
+    assert.deepEqual(initial.players.slice(1), Array(15).fill(null));
+    assert.equal((await start(host)).status, 409);
+
+    for (const [index, token] of [guest, third, fourth].entries()) {
+        const joined = await send(token, 'join').then(response => response.json());
+        assert.equal(joined.you, index + 1);
+    }
+    for (const token of [host, guest, third]) await poll(token, { ready: true });
+    assert.equal((await start(host)).status, 409);
+    assert.equal((await start(guest)).status, 403);
+    const ready = await poll(fourth, { ready: true, outfit: 'rebel' });
+    assert.equal(ready.state, 'waiting');
+    assert.equal(ready.canStart, false);
+    assert.equal((await poll(host)).canStart, true);
+    const started = await start(host).then(response => response.json());
+    assert.equal(started.state, 'countdown');
+    assert.equal(started.canStart, false);
+    assert.deepEqual(started.players.slice(4), Array(12).fill(null));
+    assert.equal(started.players[3].outfit, 'rebel');
+    assert.equal((await start(host).then(response => response.json())).startAt, started.startAt);
+    assert.equal((await send(randomUUID(), 'join')).status, 409);
+});
+
+test('an open room admits up to 16 racers and fills a vacated lobby slot without shifting others', async () => {
+    const f = fixture();
+    const { send } = await makeRoom(f, { open: true });
+    const guests = Array.from({ length: 15 }, () => randomUUID());
+    for (const [index, token] of guests.entries()) {
+        assert.equal((await send(token, 'join').then(response => response.json())).you, index + 1);
+    }
+    const extra = randomUUID();
+    assert.equal((await send(extra, 'join')).status, 409);
+    await send(guests[4], 'leave');
+    assert.equal((await send(extra, 'join').then(response => response.json())).you, 5);
+    assert.equal((await send(guests[5], 'join').then(response => response.json())).you, 6);
+});
+
+test('a group race locks the sole remaining runner as winner after passing every completed distance', async () => {
+    const f = fixture();
+    const { host, guest, send, poll } = await makeRoom(f, { open: true });
+    const third = randomUUID(), fourth = randomUUID();
+    for (const token of [guest, third, fourth]) await send(token, 'join');
+    for (const token of [host, guest, third, fourth]) await poll(token, { ready: true });
+    await send(host, 'start');
+    f.advance(5_000);
+    await poll(host, { sample: pose(80), finished: true });
+    await poll(guest, { sample: pose(42), finished: true });
+    const greatest = await poll(fourth, { sample: pose(85) });
+    assert.equal(greatest.winner, null);
+    await poll(third, { sample: pose(93), finished: true });
+
+    f.advance(100);
+    assert.equal((await poll(fourth, { sample: pose(93.8) })).winner, null);
+    f.advance(100);
+    const decisive = await poll(fourth, { sample: pose(94) });
+    assert.deepEqual([decisive.state, decisive.winner, decisive.self.finished], ['running', 3, false]);
+    assert.equal((await poll(host)).winner, 3);
+    const result = await poll(fourth, { sample: pose(96), finished: true });
+    assert.deepEqual([result.state, result.winner], ['finished', 3]);
+});
+
+test('a group race returns a tie when two finishers share the top whole metre', async () => {
+    const f = fixture();
+    const { host, guest, send, poll } = await makeRoom(f, { open: true });
+    const third = randomUUID();
+    for (const token of [guest, third]) await send(token, 'join');
+    for (const token of [host, guest, third]) await poll(token, { ready: true });
+    await send(host, 'start');
+    f.advance(5_000);
+
+    assert.equal((await poll(host, { sample: pose(35.3), finished: true })).winner, null);
+    assert.equal((await poll(guest, { sample: pose(12), finished: true })).winner, null);
+    const result = await poll(third, { sample: pose(35.8), finished: true });
+    assert.equal(result.state, 'finished');
+    assert.equal(result.winner, 'tie');
+});
+
+test('a persisted room from before group races still auto-starts with two seats', async () => {
+    const f = fixture({ legacy: true });
+    const { host, guest, send, poll } = await makeRoom(f);
+    const joined = await send(guest, 'join').then(response => response.json());
+    assert.equal(joined.open, false);
+    assert.equal(joined.capacity, 2);
+    assert.equal(joined.players.length, 2);
+    await poll(host, { ready: true });
+    assert.equal((await poll(guest, { ready: true })).state, 'countdown');
 });

@@ -5,6 +5,7 @@ const roomCode = /^[2-9A-HJ-NP-Z]{8}$/;
 const playerToken = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const outfits = new Set(['default', 'rebel', 'worker', 'imam', 'activist']);
 const maxBodyBytes = 1024;
+const openCapacity = 16;
 
 const lobbyMs = 15 * 60_000;
 const raceMs = 20 * 60_000;
@@ -88,8 +89,11 @@ export async function distanceRaceRequest(request, env, path) {
         return response({ ok: false, error: 'Invalid racer token.' }, 400);
     }
     const action = creating ? 'create' : input.action;
-    if (!creating && !['join', 'sync', 'leave'].includes(action)) {
+    if (!creating && !['join', 'sync', 'leave', 'start'].includes(action)) {
         return response({ ok: false, error: 'Invalid race action.' }, 400);
+    }
+    if (creating && input.open !== undefined && typeof input.open !== 'boolean') {
+        return response({ ok: false, error: 'Invalid room type.' }, 400);
     }
     const sample = input.sample === undefined ? undefined : parseSample(input.sample);
     const outfit = input.outfit;
@@ -107,7 +111,8 @@ export async function distanceRaceRequest(request, env, path) {
     const target = creating ? identity.code : code;
     const room = env.DISTANCE_RACE_ROOMS.getByName(target);
     const result = await room.exchange({
-        code: target, digest: identity.digest, action, sample, outfit, ready: input.ready === true, finished: input.finished === true
+        code: target, digest: identity.digest, action, open: input.open === true, sample, outfit,
+        ready: input.ready === true, finished: input.finished === true
     });
     return response(result.body, result.status);
 }
@@ -119,8 +124,16 @@ function newRacer(digest, now) {
     };
 }
 
-function newRoom(code, digest, seed, now) {
-    return { code, seed, createdAt: now, startAt: null, result: null, players: [newRacer(digest, now), null] };
+function newRoom(code, digest, seed, now, open = false) {
+    const capacity = open ? openCapacity : 2;
+    const players = Array(capacity).fill(null);
+    players[0] = newRacer(digest, now);
+    return { code, seed, open, capacity, createdAt: now, startAt: null, result: null, players };
+}
+
+function readyToStart(room) {
+    const occupied = room.players.filter(player => player?.status === 'active');
+    return occupied.length >= 2 && occupied.every(player => player.ready);
 }
 
 function racerView(racer) {
@@ -132,11 +145,13 @@ function racerView(racer) {
 
 function view(room, you, now) {
     const state = room.result?.state ?? (room.startAt === null ? 'waiting' : now < room.startAt ? 'countdown' : 'running');
-    const opponent = room.players[1 - you];
+    const players = room.players.map(player => state === 'waiting' && player?.status === 'disconnected' ? null : racerView(player));
     return {
         ok: true, code: room.code, seed: room.seed, serverTime: now, startAt: room.startAt, state,
         endsAt: room.startAt === null ? null : room.startAt + raceMs, you,
-        self: racerView(room.players[you]), opponent: state === 'waiting' && opponent?.status === 'disconnected' ? null : racerView(opponent),
+        capacity: room.capacity ?? players.length, open: room.open ?? false, players,
+        canStart: you === 0 && room.open === true && state === 'waiting' && readyToStart(room),
+        self: racerView(room.players[you]), opponent: players.find((player, index) => index !== you && player) ?? null,
         winner: room.result?.winner ?? room.winner ?? null
     };
 }
@@ -149,31 +164,35 @@ function settleRace(room, now) {
     const deadline = room.startAt + raceMs;
     const checkedAt = Math.min(now, deadline);
     for (const player of room.players) {
-        if (player.status !== 'active') continue;
+        if (player?.status !== 'active') continue;
         if (checkedAt - Math.max(room.startAt, player.seenAt) >= heartbeatMs) player.status = 'disconnected';
         else if (now >= deadline) player.status = 'finished';
     }
-    const distances = room.players.map(player => player.status === 'finished' ? Math.floor(player.sample.distance) : -1);
-    const running = room.players.findIndex(player => player.status === 'active');
-    if (running !== -1) {
-        const rival = room.players[1 - running];
-        if (room.winner == null && rival.status !== 'active' &&
-            Math.floor(room.players[running].sample.distance) > distances[1 - running]) {
-            room.winner = running;
+    const distances = room.players.map(player => player?.status === 'finished' ? Math.floor(player.sample.distance) : -1);
+    const best = Math.max(...distances);
+    const running = room.players.filter(player => player?.status === 'active');
+    if (running.length) {
+        if (room.winner == null && running.length === 1 && Math.floor(running[0].sample.distance) > best) {
+            room.winner = room.players.indexOf(running[0]);
         }
         return;
     }
 
-    const [first, second] = distances;
-    if (room.winner == null && first < 0 && second < 0) cancel(room);
-    else room.result = { state: 'finished', winner: room.winner ?? (first === second ? 'tie' : first > second ? 0 : 1) };
+    if (room.winner == null && best < 0) {
+        cancel(room);
+        return;
+    }
+    const first = distances.indexOf(best);
+    room.result = { state: 'finished', winner: room.winner ?? (first === distances.lastIndexOf(best) ? first : 'tie') };
 }
 
 function settleLobby(room, now) {
     if (now - room.createdAt >= lobbyMs) cancel(room);
-    const [host, guest] = room.players;
+    const [host, ...guests] = room.players;
     if (now - host.seenAt >= lobbyPlayerMs) host.ready = false;
-    if (guest && now - guest.seenAt >= lobbyPlayerMs) guest.status = 'disconnected';
+    for (const guest of guests) {
+        if (guest && now - guest.seenAt >= lobbyPlayerMs) guest.status = 'disconnected';
+    }
 }
 
 function applySync(room, racer, input, now) {
@@ -184,7 +203,7 @@ function applySync(room, racer, input, now) {
             racer.ready = true;
             if (input.outfit !== undefined) racer.outfit = input.outfit;
         }
-        if (room.players.every(player => player?.status === 'active' && player.ready)) {
+        if (!room.open && readyToStart(room)) {
             room.startAt = now + countdownMs;
         }
         return;
@@ -199,7 +218,7 @@ function applySync(room, racer, input, now) {
 
 export function updateDistanceRace(previous, input, now, seed) {
     if (!previous && input.action !== 'create') return { result: reject(404, 'Race room not found.') };
-    const room = previous ? structuredClone(previous) : newRoom(input.code, input.digest, seed, now);
+    const room = previous ? structuredClone(previous) : newRoom(input.code, input.digest, seed, now, input.open);
     let you = room.players.findIndex(player => player?.digest === input.digest);
     if (!room.result) {
         if (room.startAt === null) settleLobby(room, now);
@@ -208,15 +227,15 @@ export function updateDistanceRace(previous, input, now, seed) {
     if (input.action === 'create' && you !== 0) return { result: reject(409, 'Could not allocate that room.') };
     if (input.action === 'join') {
         if (room.result && you < 0) return { room, result: reject(410, 'That race room is closed.') };
-        if (you < 0 && (room.startAt !== null || room.players[1]?.status === 'active')) {
-            return { room, result: reject(409, 'That room already has two racers.') };
-        }
         if (!room.result && room.startAt === null && (you < 0 || room.players[you].status === 'disconnected')) {
-            you = 1;
+            if (you < 0) you = room.players.findIndex((player, index) => index > 0 && player?.status !== 'active');
+            if (you < 0) return { room, result: reject(409, 'That race room is full.') };
             room.players[you] = newRacer(input.digest, now);
         }
+        if (you < 0) return { room, result: reject(409, 'That race has already started.') };
     }
     if (you < 0) return { result: reject(403, 'Join the race room first.') };
+    if (input.action === 'start' && you !== 0) return { room, result: reject(403, 'Only the host can start the race.') };
 
     const racer = room.players[you];
     if (!room.result) {
@@ -224,6 +243,12 @@ export function updateDistanceRace(previous, input, now, seed) {
             cancel(room);
         } else if (input.action === 'leave' && racer.status === 'active') {
             racer.status = 'disconnected';
+        } else if (input.action === 'start') {
+            if (room.startAt === null) {
+                if (!room.open || !readyToStart(room)) return { room, result: reject(409, 'Wait until at least two racers are ready.') };
+                room.players = room.players.map(player => player?.status === 'active' ? player : null);
+                room.startAt = now + countdownMs;
+            }
         } else if (input.action !== 'leave') {
             applySync(room, racer, input, now);
         }

@@ -1,15 +1,29 @@
-import { Color, MathUtils } from 'three';
+import { Color, MathUtils, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { loadOutfit } from './Cast.js';
 import { RunnerModel } from './RunnerModel.js';
+import { raceSeatColors } from './DistanceRaceColors.js';
 
 const sampleHold = .25;
 const visibleLead = 18;
 const visibleTrail = .5;
 const runnerClearance = 1.15;
-const ghostTint = new Color(0x83e7ff);
+const groupSpacing = 3.6;
+const markerGeometry = new RingGeometry(.43, .52, 24);
+
+export function separateGhosts(rivals, localMetres) {
+    const ordered = [...rivals].sort(([a, first], [b, second]) => second.distance - first.distance || a - b);
+    let rear = visibleTrail;
+    for (let i = ordered.length - 1; i >= 0; i--) {
+        const [seat, rival] = ordered[i];
+        const z = MathUtils.clamp(localMetres - rival.distance - .35, -visibleLead + i * groupSpacing, rear);
+        ordered[i] = [seat, rival, z];
+        rear = z - groupSpacing;
+    }
+    return ordered;
+}
 
 export class DistanceRaceGhost {
-    constructor(scene, mayor) {
+    constructor(scene, mayor, seat = 0) {
         this.rig = new RunnerModel(mayor);
         this.rig.wear(false, false, false);
         this.root = this.rig.root;
@@ -18,9 +32,30 @@ export class DistanceRaceGhost {
         this.outfitLoads = new Map();
         this.materials = new Map();
         this.spectating = false;
+        this.tint = new Color(raceSeatColors[seat]);
         this.styleMesh(this.root);
+        this.marker = new Mesh(markerGeometry, new MeshBasicMaterial({
+            color: this.tint, transparent: true, opacity: .9, depthWrite: false, toneMapped: false
+        }));
+        this.marker.rotation.x = -Math.PI / 2;
+        this.root.add(this.marker);
+        this.seat = seat;
         scene.add(this.root);
         this.hide();
+    }
+
+    assignSeat(seat) {
+        if (this.seat === seat) return;
+        this.seat = seat;
+        this.tint.set(raceSeatColors[seat]);
+        this.marker.material.color.copy(this.tint);
+        for (const materials of this.materials.values()) this.tintMaterials(materials);
+        this.hide();
+    }
+
+    tintMaterials({ solid, ghost }) {
+        ghost.color?.copy(solid.color).lerp(this.tint, .14);
+        ghost.emissive?.copy(solid.emissive).lerp(this.tint, .13);
     }
 
     styleMesh(root) {
@@ -28,12 +63,12 @@ export class DistanceRaceGhost {
             if (!mesh.isMesh) return;
             const solid = mesh.material;
             const ghost = solid.clone();
-            ghost.color?.lerp(ghostTint, .14);
-            ghost.emissive?.lerp(ghostTint, .13);
+            const materials = { solid, ghost };
+            this.tintMaterials(materials);
             ghost.transparent = true;
             ghost.opacity *= .84;
             ghost.depthWrite = false;
-            this.materials.set(mesh, { solid, ghost });
+            this.materials.set(mesh, materials);
             mesh.material = this.spectating ? solid : ghost;
             mesh.castShadow = false;
         });
@@ -62,11 +97,15 @@ export class DistanceRaceGhost {
     }
 
     watch(dt, rival) {
-        this.update(dt, 0, 0, rival, true);
+        this.place(dt, 0, 0, rival, true);
         return this.root;
     }
 
-    update(dt, localMetres, localX, rival, spectating = false) {
+    update(dt, localMetres, localX, rival, depth) {
+        this.place(dt, localMetres, localX, rival, false, depth);
+    }
+
+    place(dt, localMetres, localX, rival, spectating, depth) {
         if (!rival || rival.finished || rival.disconnected) {
             this.hide();
             return;
@@ -92,7 +131,7 @@ export class DistanceRaceGhost {
 
         const estimated = rival.distance + this.speed * Math.min(this.sampleAge, sampleHold);
         // Keep the rival in view while the HUD reports the actual distance.
-        const z = spectating ? 0 : MathUtils.clamp(localMetres - estimated - .35, -visibleLead, visibleTrail);
+        const z = spectating ? 0 : depth ?? MathUtils.clamp(localMetres - estimated - .35, -visibleLead, visibleTrail);
         const side = rival.x > 1.5 ? -1 : 1;
         const x = !spectating && Math.abs(rival.x - localX) < runnerClearance ? localX + side * runnerClearance : rival.x;
         const position = this.root.position;
@@ -104,6 +143,8 @@ export class DistanceRaceGhost {
             position.z = MathUtils.damp(position.z, z, 18, dt);
         }
         this.root.visible = true;
+        this.marker.visible = !spectating;
+        this.marker.position.y = (.04 - position.y) / this.root.scale.y;
         this.phase = (this.phase + dt * (10 + Math.min(this.speed, 50) * .06)) % (2 * Math.PI);
         this.slide = MathUtils.damp(this.slide, Number(rival.slide), 24, dt);
         this.rig.pose(this.phase, this.slide, MathUtils.smoothstep(position.y, .03, .23), x - position.x);

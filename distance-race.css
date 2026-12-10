@@ -30,6 +30,18 @@
     margin: 0;
     text-transform: uppercase;
 }
+#distance-race-watch-picker {
+    display: grid;
+    gap: 5px;
+}
+#distance-race-watch-seat {
+    min-height: 44px;
+    padding: 0 10px;
+    color: #17252e;
+    background: #fffbef;
+    border: 1px solid #9c988c;
+    font: inherit;
+}
 #distance-race-room-code {
     display: block;
     font-family: monospace;
@@ -48,6 +60,8 @@
 .distance-race-results div + div {
     border-left: 1px solid #b2ad9f;
 }
+.distance-race-results div:nth-child(2n+1) { border-left: 0; }
+.distance-race-results div:nth-child(n+3) { border-top: 1px solid #b2ad9f; }
 .distance-race-results dd {
     margin: 2px 0 0;
     font: 700 24px/1 Condensed, sans-serif;
@@ -61,9 +75,20 @@
     display: none;
 }
 #hud.is-distance-race .distance-race-metrics {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
     gap: 5px;
     margin: 0;
+}
+@media (min-width: 480px) {
+    #hud.is-distance-race .distance-race-metrics {
+        grid-template-columns: repeat(var(--race-metrics, 2), max-content);
+    }
+}
+@media (max-width: 479px) {
+    #hud.is-distance-race:has(.distance-race-metrics[data-group]) .hud-calls {
+        top: calc(max(16px, env(safe-area-inset-top)) + 145px);
+    }
 }
 .distance-race-metrics dd {
     margin: 0;
@@ -71,8 +96,8 @@
 .distance-race-metrics .pace {
     min-width: 56px;
 }
-.distance-race-metrics .pace + .pace {
-    color: #a9edf3;
+.distance-race-metrics .pace[data-seat] {
+    color: var(--racer-color, #a9edf3);
 }
 #hud.is-distance-race #distance-race-quit {
     display: block;

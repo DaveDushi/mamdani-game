@@ -29,7 +29,7 @@ import { CITY_REVEAL, DANCE_HOLD, FINISH_HOLD, RACE_RUNOUT, frameOpenBlock } fro
 import { courseSpeed } from './Course.js';
 import { stretchLine } from './Stretches.js';
 import { distanceRaceRandom } from './DistanceRaceCourse.js';
-import { DistanceRaceGhost } from './DistanceRaceGhost.js';
+import { DistanceRaceGhost, separateGhosts } from './DistanceRaceGhost.js';
 
 const STEP = 1 / 60;
 const RACE_WARNING_SECONDS = 3;
@@ -194,7 +194,7 @@ export class Run {
     start(mode = 'day', speedLevel = 0, recordProvider, powerLevels = {}, distanceRace = null) {
         this.stop();
         this.distanceRace = distanceRace;
-        if (distanceRace) this.distanceRaceGhost ??= new DistanceRaceGhost(this.scene, this.cast.mayor);
+        if (distanceRace && !distanceRace.rivals) this.distanceRaceGhost = this.ghostForSeat(0);
         this.runType = mode;
         this.speedLevel = speedLevel;
         this.heatwave = new Heatwave();
@@ -255,12 +255,42 @@ export class Run {
         return { distance: this.world.distance, x, y, slide: this.player.slidePose > 0.5, bus: this.busRide.active };
     }
 
-    watchDistanceRace(seed, rival) {
+    ghostForSeat(seat) {
+        this.distanceRaceGhosts ??= [];
+        const assigned = this.distanceRaceGhosts.find(ghost => ghost.seat === seat);
+        if (assigned) return assigned;
+        const available = this.distanceRaceGhosts.find(ghost => ghost.seat === null);
+        if (available || this.distanceRaceGhosts.length === 3) {
+            const ghost = available ?? this.distanceRaceGhosts[0];
+            ghost.assignSeat(seat);
+            return ghost;
+        }
+        const ghost = new DistanceRaceGhost(this.scene, this.cast.mayor, seat);
+        this.distanceRaceGhosts.push(ghost);
+        return ghost;
+    }
+
+    renderRivals(dt) {
+        const rivals = (this.distanceRace.rivals?.() ?? [[0, this.distanceRace.rival?.()]])
+            .filter(([, sample]) => sample && !sample.finished && !sample.disconnected).slice(0, 3);
+        for (const ghost of this.distanceRaceGhosts ?? []) {
+            if (rivals.some(([seat]) => seat === ghost.seat)) continue;
+            ghost.hide();
+            ghost.seat = null;
+        }
+        const { distance } = this.world;
+        const { x } = this.player.mesh.position;
+        const placements = rivals.length > 1 ? separateGhosts(rivals, distance) : rivals;
+        for (const [seat, rival, depth] of placements) this.ghostForSeat(seat).update(dt, distance, x, rival, depth);
+        if (rivals.length) this.distanceRaceGhost = this.ghostForSeat(rivals[0][0]);
+    }
+
+    watchDistanceRace(seed, rival, seat = 0) {
         const sample = rival();
         if (!sample || sample.finished || sample.disconnected) return false;
         this.stop();
         this.spectator = rival;
-        this.distanceRaceGhost ??= new DistanceRaceGhost(this.scene, this.cast.mayor);
+        this.distanceRaceGhost = this.ghostForSeat(seat);
         this.trump.reset();
         this.player.reset();
         this.player.mesh.visible = this.player.shadow.visible = false;
@@ -357,7 +387,7 @@ export class Run {
 
     stop() {
         this.distanceRace = null;
-        this.distanceRaceGhost?.hide();
+        for (const ghost of this.distanceRaceGhosts ?? []) ghost.hide();
         if (this.spectator) {
             this.player.mesh.visible = this.player.shadow.visible = true;
             this.spectator = null;
@@ -820,7 +850,7 @@ export class Run {
         } else {
             this.follow(dt);
             if (this.distanceRace) {
-                this.distanceRaceGhost.update(dt, this.world.distance, this.player.mesh.position.x, this.distanceRace.rival());
+                this.renderRivals(dt);
             } else {
                 const schedule = this.raceSchedule;
                 this.raceApproach.place(schedule.rivals[this.familyWins], this.world.distance, schedule.initialRecordPending, schedule.qualified);

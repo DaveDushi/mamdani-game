@@ -20,7 +20,7 @@ export class DistanceRaceRoom {
     async enter(code) {
         const sentAt = performance.now();
         const state = await this.api.request(code ? rooms + '/' + encodeURIComponent(code) : rooms,
-            code ? { token: this.token, action: 'join' } : { token: this.token });
+            code ? { token: this.token, action: 'join' } : { token: this.token, open: true });
         if (this.closed) {
             if (state?.code) this.send(state.code, { action: 'leave' });
             return null;
@@ -36,15 +36,21 @@ export class DistanceRaceRoom {
     }
 
     accept(state, sentAt) {
-        this.state = state;
+        const players = state.players ?? (state.you === 0 ? [state.self, state.opponent] : [state.opponent, state.self]);
+        this.state = { ...state, players, capacity: state.capacity ?? players.length };
         this.startAt = state.startAt == null ? null
             : (sentAt + performance.now()) / 2 + state.startAt - state.serverTime;
-        this.update(state, this.startAt);
+        this.update(this.state, this.startAt);
     }
 
     ready(outfit) {
         this.outfit = outfit;
         this.isReady = true;
+        this.schedule(0);
+    }
+
+    start() {
+        this.startRequested = true;
         this.schedule(0);
     }
 
@@ -62,8 +68,10 @@ export class DistanceRaceRoom {
     async sync() {
         const sample = this.finalSample ?? this.sample();
         const sentAt = performance.now();
+        const starting = this.startRequested;
+        this.startRequested = false;
         this.requesting = true;
-        const state = await this.send(this.state.code, {
+        const state = await this.send(this.state.code, starting ? { action: 'start' } : {
             action: 'sync',
             ready: this.isReady || undefined,
             outfit: this.outfit,
@@ -76,8 +84,8 @@ export class DistanceRaceRoom {
             this.connection(true);
             this.accept(state, sentAt);
         } else {
-            this.connection(false, state?.rejected);
-            if (state?.rejected) return;
+            this.connection(false, state?.rejected, starting);
+            if (state?.rejected && !starting) return;
         }
         this.schedule();
     }
