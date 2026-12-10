@@ -70,15 +70,41 @@ test('an invite admits two racers with one seed, start time and immutable distan
     const hostFinished = await poll(host, { sample: hostPose, finished: true });
     assert.equal(hostFinished.self.finished, true);
     assert.equal(hostFinished.winner, null);
-    assert.deepEqual(hostFinished.opponent, { ...guestPose, ready: true, finished: false, disconnected: false });
+    assert.deepEqual(hostFinished.opponent, {
+        ...guestPose, outfit: 'default', bus: false, ready: true, finished: false, disconnected: false
+    });
     assert.equal((await poll(host, { sample: pose(50), finished: true })).self.distance, 20.6);
 
     const result = await poll(guest, { sample: guestPose, finished: true });
     assert.equal(result.state, 'finished');
     assert.equal(result.winner, 0);
-    assert.deepEqual(result.opponent, { ...hostPose, ready: true, finished: true, disconnected: false });
+    assert.deepEqual(result.opponent, {
+        ...hostPose, outfit: 'default', bus: false, ready: true, finished: true, disconnected: false
+    });
     assert.equal((await poll(host)).winner, 0);
     assert.equal((await send(guest, 'join').then(response => response.json())).winner, 0);
+});
+
+test('racers share locked outfits and current bus status with the other player', async () => {
+    const f = fixture();
+    const { host, guest, send, poll } = await makeRoom(f);
+    await send(guest, 'join');
+    assert.equal((await send(host, 'sync', { ready: true, outfit: 'unlisted' })).status, 400);
+    assert.equal((await poll(host, { ready: true, outfit: 'rebel' })).self.outfit, 'rebel');
+    const countdown = await poll(guest, { ready: true, outfit: 'imam' });
+    assert.equal(countdown.self.outfit, 'imam');
+    assert.equal(countdown.opponent.outfit, 'rebel');
+    assert.equal((await poll(host, { ready: true, outfit: 'activist' })).self.outfit, 'rebel');
+
+    f.advance(5_000);
+    assert.equal((await send(host, 'sync', { sample: { ...pose(15), bus: 'true' } })).status, 400);
+    await poll(host, { sample: { ...pose(20), bus: true } });
+    assert.equal((await poll(guest)).opponent.bus, true);
+    f.advance(100);
+    await poll(host, { sample: pose(23) });
+    const rival = (await poll(guest)).opponent;
+    assert.equal(rival.bus, false);
+    assert.equal(rival.outfit, 'rebel');
 });
 
 test('a disconnected racer forfeits while the other keeps running', async () => {

@@ -54,6 +54,8 @@
     font-variant-numeric: tabular-nums;
 }
 .distance-race-metrics,
+.distance-race-spectator,
+#distance-race-win,
 #distance-race-quit,
 #hud.is-distance-race :is(.run-metrics, #multiplier, #pause-btn, #race-checkpoint) {
     display: none;
@@ -75,4 +77,26 @@
 #hud.is-distance-race #distance-race-quit {
     display: block;
     font: 700 14px/1 Condensed, sans-serif;
+}
+#hud.is-spectating :is(.distance-race-metrics, .run-chase, .hud-lower, .hud-calls, #danger) {
+    display: none;
+}
+#hud.is-spectating .distance-race-spectator {
+    display: grid;
+    gap: 4px;
+    padding: 6px 9px;
+}
+.distance-race-spectator span {
+    color: #a9edf3;
+    font-size: 13px;
+}
+#hud.is-distance-race:not(.is-spectating) #distance-race-win:not(:empty) {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 5px 8px;
+    color: #17252e;
+    background: var(--gold);
+    border-radius: 3px;
+    font: 800 17px/1 Condensed, sans-serif;
 }

@@ -186,6 +186,8 @@ export class Run {
         this.camera.updateProjectionMatrix();
         if (this.mode === 'playing' || this.mode === 'paused' || this.mode === 'countdown') {
             this.renderCourse(this.race || this.capture ? 0 : 1);
+        } else if (this.mode === 'spectating') {
+            this.renderSpectator(0);
         }
     }
 
@@ -250,7 +252,55 @@ export class Run {
 
     distanceRaceSample() {
         const { x, y } = this.player.mesh.position;
-        return { distance: this.world.distance, x, y, slide: this.player.slidePose > 0.5 };
+        return { distance: this.world.distance, x, y, slide: this.player.slidePose > 0.5, bus: this.busRide.active };
+    }
+
+    watchDistanceRace(seed, rival) {
+        const sample = rival();
+        if (!sample || sample.finished || sample.disconnected) return false;
+        this.stop();
+        this.spectator = rival;
+        this.distanceRaceGhost ??= new DistanceRaceGhost(this.scene, this.cast.mayor);
+        this.trump.reset();
+        this.player.reset();
+        this.player.mesh.visible = this.player.shadow.visible = false;
+        this.particles.reset();
+        this.pickupRing.visible = false;
+        this.powerupManager.reset();
+        this.world.light.setShift('day');
+        this.world.reset('day');
+        this.world.followDistance(0, sample.distance);
+        this.obstacleManager.reset('day', distanceRaceRandom(seed), undefined, false, sample.distance);
+        this.obstacleManager.update(0, this.world.speed, sample.distance);
+        this.parkRide.update(this, false);
+        this.streetCameraX = this.pursuitFrame = this.shake = 0;
+        this.mode = 'spectating';
+        this.last = performance.now();
+        this.resize();
+        this.frameId = requestAnimationFrame(this.frame);
+        return true;
+    }
+
+    renderSpectator(dt) {
+        const rival = this.spectator();
+        if (!rival || rival.finished || rival.disconnected) return;
+        const { world, obstacleManager, powerupManager, distanceRaceGhost, busRide } = this;
+        const target = THREE.MathUtils.damp(world.distance, Math.max(world.distance, rival.distance), 12, dt);
+        const step = Math.min(target - world.distance, 2 * world.speed * dt);
+        const distance = world.distance + step;
+        world.followDistance(dt, distance);
+        const speed = dt ? step / dt : 0;
+        obstacleManager.update(dt, speed, distance);
+        powerupManager.update(dt, speed);
+        this.parkRide.update(this, false);
+        const runner = distanceRaceGhost.watch(dt, rival);
+        this.player.mesh.position.copy(runner.position);
+        busRide.active = busRide.model.visible = !!rival.bus;
+        busRide.model.position.x = runner.position.x;
+        busRide.model.rotation.y = 0;
+        if (busRide.active) runner.visible = false;
+        this.follow(dt);
+        this.renderer.render(this.scene, this.camera);
     }
 
     follow(dt) {
@@ -308,6 +358,10 @@ export class Run {
     stop() {
         this.distanceRace = null;
         this.distanceRaceGhost?.hide();
+        if (this.spectator) {
+            this.player.mesh.visible = this.player.shadow.visible = true;
+            this.spectator = null;
+        }
         if (this.capture) {
             this.trump.reset();
             this.player.mesh.visible = this.capture.playerVisible;
@@ -1021,6 +1075,12 @@ export class Run {
     }
 
     frame(time) {
+        if (this.mode === 'spectating') {
+            this.renderSpectator(Math.min(Math.max(0, (time - this.last) / 1000), .1));
+            this.last = time;
+            this.frameId = requestAnimationFrame(this.frame);
+            return;
+        }
         if (this.mode !== 'playing') return;
         const elapsed = Math.max(0, (time - this.last) / 1000);
         this.last = time;

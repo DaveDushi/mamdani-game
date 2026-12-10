@@ -3,6 +3,7 @@ const roomsPath = DISTANCE_RACE_PREFIX + 'rooms';
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const roomCode = /^[2-9A-HJ-NP-Z]{8}$/;
 const playerToken = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const outfits = new Set(['default', 'rebel', 'worker', 'imam', 'activist']);
 const maxBodyBytes = 1024;
 
 const lobbyMs = 15 * 60_000;
@@ -56,9 +57,9 @@ function parseSample(sample) {
     if (!sample || !Number.isFinite(sample.distance) || sample.distance < 0 || sample.distance > 150_000 ||
         !Number.isFinite(sample.x) || Math.abs(sample.x) > 12 ||
         !Number.isFinite(sample.y) || sample.y < -2 || sample.y > 10 ||
-        typeof sample.slide !== 'boolean') return null;
-    const { distance, x, y, slide } = sample;
-    return { distance, x, y, slide };
+        typeof sample.slide !== 'boolean' || (sample.bus !== undefined && typeof sample.bus !== 'boolean')) return null;
+    const { distance, x, y, slide, bus = false } = sample;
+    return { distance, x, y, slide, bus };
 }
 
 async function raceIdentity(token) {
@@ -91,7 +92,9 @@ export async function distanceRaceRequest(request, env, path) {
         return response({ ok: false, error: 'Invalid race action.' }, 400);
     }
     const sample = input.sample === undefined ? undefined : parseSample(input.sample);
+    const outfit = input.outfit;
     if (sample === null || (input.ready !== undefined && typeof input.ready !== 'boolean') ||
+        (outfit !== undefined && (action !== 'sync' || !input.ready || !outfits.has(outfit))) ||
         (input.finished !== undefined && typeof input.finished !== 'boolean') || (input.finished && !sample)) {
         return response({ ok: false, error: 'Invalid race update.' }, 400);
     }
@@ -104,7 +107,7 @@ export async function distanceRaceRequest(request, env, path) {
     const target = creating ? identity.code : code;
     const room = env.DISTANCE_RACE_ROOMS.getByName(target);
     const result = await room.exchange({
-        code: target, digest: identity.digest, action, sample, ready: input.ready === true, finished: input.finished === true
+        code: target, digest: identity.digest, action, sample, outfit, ready: input.ready === true, finished: input.finished === true
     });
     return response(result.body, result.status);
 }
@@ -122,7 +125,8 @@ function newRoom(code, digest, seed, now) {
 
 function racerView(racer) {
     return racer && {
-        ...racer.sample, ready: racer.ready, finished: racer.status === 'finished', disconnected: racer.status === 'disconnected'
+        ...racer.sample, outfit: racer.outfit ?? 'default', bus: racer.sample.bus ?? false,
+        ready: racer.ready, finished: racer.status === 'finished', disconnected: racer.status === 'disconnected'
     };
 }
 
@@ -168,7 +172,10 @@ function applySync(room, racer, input, now) {
     if (racer.status !== 'active') return;
     if (now - racer.seenAt >= contactIntervalMs) racer.seenAt = now;
     if (room.startAt === null) {
-        if (input.ready) racer.ready = true;
+        if (input.ready) {
+            racer.ready = true;
+            if (input.outfit !== undefined) racer.outfit = input.outfit;
+        }
         if (room.players.every(player => player?.status === 'active' && player.ready)) {
             room.startAt = now + countdownMs;
         }

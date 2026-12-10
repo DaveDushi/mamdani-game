@@ -36,8 +36,17 @@ function loadModel(name) {
 }
 
 export function loadOutfit(id) {
+    if (id === 'default') return null;
     const edition = { rebel: '232', worker: '241' }[id] ?? '231';
-    return id === 'default' ? null : loadModel('outfits/' + edition + '/' + id);
+    const asset = loadModel('outfits/' + edition + '/' + id);
+    if (id === 'wearables') return asset;
+    return Promise.all([asset, import('three/addons/utils/SkeletonUtils.js')]).then(([model, { clone }]) => {
+        const scene = clone(model.scene);
+        scene.traverse(part => {
+            if (part.isSkinnedMesh) part.material = part.material.clone();
+        });
+        return { ...model, scene };
+    });
 }
 
 export async function loadMayor() {

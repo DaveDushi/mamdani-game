@@ -42,7 +42,8 @@ export class DistanceRaceRoom {
         this.update(state, this.startAt);
     }
 
-    ready() {
+    ready(outfit) {
+        this.outfit = outfit;
         this.isReady = true;
         this.schedule(0);
     }
@@ -65,6 +66,7 @@ export class DistanceRaceRoom {
         const state = await this.send(this.state.code, {
             action: 'sync',
             ready: this.isReady || undefined,
+            outfit: this.outfit,
             sample: sample ?? undefined,
             finished: this.finalSample ? true : undefined
         });

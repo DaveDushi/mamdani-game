@@ -409,10 +409,12 @@ $('start-btn').onclick = () => startRun();
 let distanceRoom;
 let distanceStreet;
 let distanceStarted = false;
+let distanceWatching = false;
 let distanceStartTimer;
 let distanceEntry;
 const distanceStatus = $('distance-race-status');
 const readyDistance = $('distance-race-ready');
+const watchDistance = $('distance-race-watch');
 const inviteCode = $('distance-race-code');
 const inviteParam = new URL(location.href).searchParams.get('race');
 $('distance-race-btn').hidden = native;
@@ -422,10 +424,30 @@ function distanceLine(sample) {
     return metres(Math.floor(sample?.distance ?? 0));
 }
 
+function canWatchDistanceRace(room) {
+    const state = room?.state;
+    const rival = state?.opponent;
+    return state?.state === 'running' && !!(room.finalSample || state.self?.disconnected) &&
+        !!rival && !rival.finished && !rival.disconnected;
+}
+
+function setDistanceWatching(watching) {
+    distanceWatching = watching;
+    $('hud').classList.toggle('is-spectating', watching);
+    $('distance-race-quit').textContent = watching ? 'Stop watching' : 'Quit race';
+}
+
+function stopWatchingDistanceRace() {
+    setDistanceWatching(false);
+    distanceStreet.stop();
+    show('distance-race-screen', canWatchDistanceRace(distanceRoom) ? 'distance-race-watch' : 'distance-race-leave');
+}
+
 function launchDistanceRace(room) {
     if (distanceRoom !== room || distanceStarted || !distanceStreet) return;
     distanceStarted = true;
     $('distance-race-you').textContent = $('distance-race-rival').textContent = '0 m';
+    $('distance-race-win').textContent = '';
     $('hud').classList.add('is-distance-race');
     show('hud');
     distanceStreet.start('day', 0, undefined, {}, {
@@ -433,8 +455,9 @@ function launchDistanceRace(room) {
         rival: () => room.state.opponent,
         finish(sample) {
             room.finish(sample);
+            watchDistance.hidden = !canWatchDistanceRace(room);
             distanceStatus.textContent = 'Run ended at ' + distanceLine(sample) + '. Waiting for your rival to finish.';
-            show('distance-race-screen', 'distance-race-leave');
+            show('distance-race-screen', watchDistance.hidden ? 'distance-race-leave' : 'distance-race-watch');
         }
     });
     sound.play('start');
@@ -452,18 +475,28 @@ function paintDistanceRace(room, state, startAt) {
     $('distance-race-results').hidden = state.state !== 'finished';
     readyDistance.hidden = terminal || countdown;
     readyDistance.disabled = !!room.isReady || !!room.loading;
+    watchDistance.hidden = !canWatchDistanceRace(room);
     if (terminal) {
+        setDistanceWatching(false);
         distanceStreet?.stop();
         $('hud').classList.remove('is-distance-race');
+        let focus = 'distance-race-leave';
         let message = 'This room closed. Create a new invite to race again.';
         if (state.state === 'finished') {
             $('distance-race-your-result').textContent = distanceLine(state.self ?? room.finalSample);
             $('distance-race-rival-result').textContent = distanceLine(state.opponent);
-            message = state.winner === 'tie' ? 'Tie race.'
+            $('distance-race-title').textContent = state.winner === 'tie' ? 'Tie race'
                 : state.winner === state.you ? 'You win!' : 'Your rival wins.';
+            focus = 'distance-race-title';
+            message = '';
         }
         distanceStatus.textContent = message;
-        show('distance-race-screen', 'distance-race-leave');
+        show('distance-race-screen', focus);
+        return;
+    }
+    if (distanceWatching) {
+        if (watchDistance.hidden) stopWatchingDistanceRace();
+        else $('distance-race-watch-metres').textContent = distanceLine(state.opponent);
         return;
     }
     if (state.self?.disconnected) {
@@ -484,8 +517,14 @@ function paintDistanceRace(room, state, startAt) {
         };
         count();
     } else if (distanceStarted) {
-        $('distance-race-you').textContent = distanceLine(room.finalSample ?? distanceStreet.distanceRaceSample());
+        const sample = room.finalSample ?? distanceStreet.distanceRaceSample();
+        $('distance-race-you').textContent = distanceLine(sample);
         $('distance-race-rival').textContent = distanceLine(state.opponent);
+        const rival = state.opponent;
+        const won = !!rival && (rival.disconnected ||
+            (rival.finished && Math.floor(sample.distance) > Math.floor(rival.distance)));
+        const win = $('distance-race-win');
+        if (won && !win.textContent) win.textContent = 'You win!';
         if (room.finalSample) {
             distanceStatus.textContent = 'Run ended at ' + distanceLine(room.finalSample) + '. Waiting for your rival to finish.';
         }
@@ -509,11 +548,13 @@ async function enterDistanceRace(code = '') {
             if (connected || distanceRoom !== room) return;
             if (rejected) {
                 clearTimeout(distanceStartTimer);
+                setDistanceWatching(false);
+                watchDistance.hidden = true;
                 distanceStreet?.stop();
                 $('hud').classList.remove('is-distance-race');
                 show('distance-race-screen', 'distance-race-leave');
             }
-            if (view === 'hud') $('distance-race-rival').textContent = 'Reconnecting…';
+            if (view === 'hud') $(distanceWatching ? 'distance-race-watch-metres' : 'distance-race-rival').textContent = 'Reconnecting…';
             distanceStatus.textContent = rejected ? 'This race is no longer available.' : 'Reconnecting…';
         }
     }, distanceEntry.token);
@@ -537,11 +578,13 @@ async function enterDistanceRace(code = '') {
 }
 
 function openDistanceRace(code = '') {
+    $('distance-race-title').textContent = 'Race a friend';
     $('distance-race-entry').hidden = false;
     $('distance-race-lobby').hidden = true;
     $('distance-race-create').disabled = $('distance-race-join-btn').disabled = false;
     $('distance-race-copy').textContent = 'Copy invite link';
     readyDistance.textContent = 'Ready';
+    watchDistance.hidden = true;
     inviteCode.value = code;
     distanceStatus.textContent = '';
     show('distance-race-screen', code ? 'distance-race-code' : 'distance-race-create', 'start-screen');
@@ -554,6 +597,7 @@ function leaveDistanceRace() {
     distanceRoom = distanceStreet = null;
     distanceEntry = null;
     distanceStarted = false;
+    setDistanceWatching(false);
     $('hud').classList.remove('is-distance-race');
     const url = new URL(location.href);
     if (url.searchParams.has('race')) {
@@ -596,7 +640,7 @@ readyDistance.onclick = async () => {
         const street = await getStreet(ticket);
         if (distanceRoom !== room || !street) return;
         distanceStreet = street;
-        room.ready();
+        room.ready(shop.selected.id);
         readyDistance.textContent = 'Ready';
         import('./game/Geometry.js').then(module => module.loadStreetDetails()).catch(() => {});
     } catch (error) {
@@ -610,7 +654,16 @@ readyDistance.onclick = async () => {
         room.loading = false;
     }
 };
-$('distance-race-leave').onclick = $('distance-race-quit').onclick = leaveDistanceRace;
+watchDistance.onclick = () => {
+    const room = distanceRoom;
+    if (!canWatchDistanceRace(room) || !distanceStreet) return;
+    if (!distanceStreet.watchDistanceRace(room.state.seed, () => room.state.opponent)) return;
+    setDistanceWatching(true);
+    $('distance-race-watch-metres').textContent = distanceLine(room.state.opponent);
+    show('hud', 'distance-race-quit');
+};
+$('distance-race-leave').onclick = leaveDistanceRace;
+$('distance-race-quit').onclick = () => distanceWatching ? stopWatchingDistanceRace() : leaveDistanceRace();
 if (!native && inviteParam && invitePattern.test(raceCode(inviteParam))) openDistanceRace(raceCode(inviteParam));
 
 // A tap or key meant for the run must not skip the front page.
@@ -754,7 +807,8 @@ window.addEventListener('blur', pause);
 window.addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape') {
-        if (view === 'hud') pause();
+        if (view === 'hud' && distanceWatching) stopWatchingDistanceRace();
+        else if (view === 'hud') pause();
         else if (view === 'distance-race-screen') leaveDistanceRace();
         else if (view === 'pause-screen') resume();
         else if (view === 'registration-modal') $('cancel-reg').click();

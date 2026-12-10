@@ -157,6 +157,10 @@
                         <div class="pace"><dt>You</dt><dd id="distance-race-you">0 m</dd></div>
                         <div class="pace"><dt>Rival</dt><dd id="distance-race-rival">0 m</dd></div>
                     </dl>
+                    <div class="distance-race-spectator pace">
+                        <span>Watching rival</span><b id="distance-race-watch-metres">0 m</b>
+                    </div>
+                    <p id="distance-race-win" role="status"></p>
                     <div class="run-metrics">
                         <div class="distance"><small>Score</small><b id="score">0</b></div>
                         <div class="pace"><small>Metres</small><b id="metres">0</b></div>
@@ -210,7 +214,7 @@
         </div>
         <section id="distance-race-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="distance-race-title">
             <div class="paper sheet distance-race-sheet">
-                <header class="sheet-head"><h2 id="distance-race-title">Race a friend</h2></header>
+                <header class="sheet-head"><h2 id="distance-race-title" tabindex="-1">Race a friend</h2></header>
                 <div class="sheet-body">
                     <div id="distance-race-entry">
                         <p>Same course. Farthest runner wins.</p>
@@ -236,6 +240,7 @@
                         <button id="distance-race-ready" class="solid" type="button">Ready</button>
                     </div>
                     <p id="distance-race-status" role="status"></p>
+                    <button id="distance-race-watch" class="solid" type="button" hidden>Watch rival</button>
                     <button id="distance-race-leave" class="plain" type="button">Back to menu</button>
                 </div>
             </div>

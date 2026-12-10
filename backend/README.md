@@ -30,7 +30,7 @@ Older iPhone builds use the score-only GET `/ios/leaderboard`. The Worker also s
 
 The web game creates a room with `POST /distance-race/rooms`. It sends a fresh UUID as `token` and keeps that token for the race. The room code is safe to share. The second player sends their own UUID and `action: "join"` to `POST /distance-race/rooms/<code>`. Repeating a create or join with the same token returns the same seat.
 
-Each player's `sync` request returns the shared course seed, server time, scheduled start, the other player's latest pose, and the result when available. The four-second countdown begins when both players send `ready: true`. During the race, clients send `sample: { distance, x, y, slide }` and add `finished: true` on the final update. The farthest completed distance in whole metres wins. A player who leaves or stops sending updates for 12 seconds after the start forfeits. Both players can keep reading the result while the room exists.
+Each player's `sync` request returns the shared course seed, server time, scheduled start, the other player's outfit and latest pose, and the result when available. Clients can send their outfit ID with `ready: true`. Outfits lock when both players are ready and the four-second countdown starts. During the race, clients send `sample: { distance, x, y, slide, bus }` and add `finished: true` on the final update. The farthest completed distance in whole metres wins. A player who leaves or stops sending updates for 12 seconds after the start forfeits. Both players can keep reading the result while the room exists.
 
 Racers have 15 minutes to start, and a run ends after 20 minutes on the course. Room data is deleted an hour after creation. Race results are private and have no effect on ranked scores.
 

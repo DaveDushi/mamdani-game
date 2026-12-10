@@ -460,8 +460,17 @@ export class World {
 
     update(dt) {
         this.speed = courseSpeed(this.distance + this.speed * dt, this.courseMode) * (this.overtime ? 1.1 : 1);
-        const step = this.speed * dt;
-        this.distance += step;
+        this.scroll(dt, this.distance + this.speed * dt);
+    }
+
+    followDistance(dt, distance) {
+        this.speed = courseSpeed(distance, this.courseMode);
+        this.scroll(dt, distance);
+    }
+
+    scroll(dt, distance) {
+        const step = distance - this.distance;
+        this.distance = distance;
         this.landmarks.update(this.distance);
         for (const site of this.landmarks.groups) {
             const at = this.distance - site.position.z;
@@ -474,7 +483,8 @@ export class World {
         for (const b of this.blocks) {
             b.group.position.z += step;
             if (b.group.position.z >= LENGTH + 15) {
-                b.group.position.z -= LENGTH * BLOCKS;
+                const span = LENGTH * BLOCKS;
+                b.group.position.z -= span * (1 + Math.floor((b.group.position.z - LENGTH - 15) / span));
                 this.setPosters(b, districtAt(this.distance - b.group.position.z + LENGTH / 2));
                 if (b.railway) {
                     // One El crossing at 370 m, then every 1,440 m, between the river and tunnel.

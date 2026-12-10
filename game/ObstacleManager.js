@@ -83,7 +83,7 @@ export class ObstacleManager {
         this.scene.remove(obj.mesh);
         this.pool[obj.key].push(obj);
     }
-    reset(mode = 'day', random = Math.random, isOvertime, firstRun = false) {
+    reset(mode = 'day', random = Math.random, isOvertime, firstRun = false, distance = 0) {
         for (let i = this.obstacles.length - 1; i >= 0; i--) this.remove(i);
         this.previousRunnerX = this.previousRunnerY = 0;
         this.course = busyStreet(streetCourse(random, mode, isOvertime, firstRun), mode);
@@ -91,7 +91,8 @@ export class ObstacleManager {
         this.laidRows = [];
         this.stretches = [];
         this.nextRow = this.pullRow();
-        this.fillCourse(0);
+        while (this.nextRow.distance < distance - 45) this.nextRow = this.pullRow();
+        this.fillCourse(distance);
         this.lastStunt = null;
         this.slippedOnIce = false;
     }
