@@ -1,0 +1,17 @@
+Distribution → iOS App 2.4.1 → App Review Information
+
+CONTACT INFORMATION
+Enter your first name, last name, email address and phone number with country code in Contact Information. These details are for Apple's review team.
+
+SIGN-IN INFORMATION
+Clear “Sign-in required.” The game opens directly to its menu. Leave the demo username and password empty.
+
+NOTES — copy the four paragraphs below
+
+Mamdani Run is an independently developed arcade game set in a fictional New York. The public figures, City Hall headlines and campaign signs are political satire. No person depicted made, sponsored or endorsed the game, and the home screen says so. “Sponsored by Soros” is a fictional shop joke. All five outfits are free and have the same abilities.
+
+Tap Start Day Run. Swipe left or right to change lanes, up to jump, and down to slide. The street and the first five family races work offline. In a family race, tap the sprint pad repeatedly after the starting signal. Shop → Race schedule shows the upcoming checkpoints. Players spend stamps earned during play on sprint training.
+
+Online score posting is off by default. Open City Wire → Online play and data to enable it. Finish a run and open Rankings to view season distances. Players can choose a public nickname of up to 15 characters. The same settings screen lets the player turn off posting or delete their online data. The optional final against Donald requires five family wins in the same run and a distance above both 9,000 metres and the live season record.
+
+The optional Buy Me a Coffee link opens externally on the United States storefront. A tip grants no currency, outfit, upgrade, content or gameplay advantage. Gameplay, outfits and sprint training do not require a purchase.

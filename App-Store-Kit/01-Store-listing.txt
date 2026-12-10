@@ -1,0 +1,60 @@
+MAMDANI RUN  |  APP STORE CONNECT  |  ENGLISH (U.S.)
+Copy the value under each field into Distribution → iOS App → 2.4.1.
+
+Name
+Mamdani Run
+
+Subtitle
+A New York arcade chase
+
+Promotional text
+Dodge a yellow cab, cut through Central Park and sprint for the tape. Back at City Hall, the Stamp Office wants nine of every ten stamps you earned.
+
+Description
+City Hall has a five-year plan. Trump wants the receipts. You have three lanes and a yellow cab coming straight at you.
+
+Run as Mayor Mamdani through a fictional New York. Swipe sideways to dodge traffic, up to clear a hurdle, and down to slide under scaffolding. Follow the stamps for a safe way through, or take the trickier line for a bigger haul. Farther down the street, the gaps close and one move leads straight into the next.
+
+Catch the Fast & Free bus and smash through traffic. Take the bike path through Central Park, cross the Brooklyn Bridge, or try to keep your footing when the rent freezes. Clip an obstacle and Trump gives chase. Stay clear for five seconds and you lose him.
+
+When Donald Jr. steps onto the track, the swipes give way to a tap sprint. Beat all five family rivals in one run and pass the online season record beyond 9 km for a shot at Donald’s 100-metre final.
+
+The street runs and all five family races work offline. Spend your after-tax stamps on sprint training, pick one of five free outfits, and bank enough to unlock Night Shift. Turn on online play if you want your distance on the season board.
+
+Mamdani Run is independent political satire. Its characters, headlines and events are fiction. No person, campaign, company or government agency depicted made, sponsored or endorsed it.
+
+Keywords
+endless,runner,nyc,obstacles,swipe,dodge,sprint,traffic,satire,bridge,taxi,borough,chase
+
+Support URL
+https://api.mamdanirun.com/support
+
+Marketing URL
+https://mamdanirun.com/
+
+Privacy policy URL
+https://api.mamdanirun.com/privacy
+
+Privacy choices URL (optional; this page also explains deletion)
+https://api.mamdanirun.com/privacy
+
+Version / build
+2.4.1 / 13
+
+App information
+Primary category: Games
+Game subcategories: Action and Casual
+Secondary app category: Leave empty
+Primary language: Use the existing app record’s language. This copy is English (U.S.).
+Bundle ID: com.mamdanirun.game
+Apple ID: 6837266174
+SKU: Keep the SKU already assigned to this app.
+
+Copyright
+Enter 2026 followed by the legal name of the individual or organization enrolled in your Apple Developer account that owns the game. Copy the name from developer.apple.com/account → Membership details. Apple adds the copyright symbol. The login email and team ID are account identifiers and do not belong in this field.
+
+First release
+The “What’s New” field is for updates. If Apple shows it as optional, leave it empty. An App Preview video, custom product page, and in-app event are optional.
+
+Pricing and release
+Suggested for this launch: Free, Public distribution, full release automatically after approval. Select only the United States for the first release. Add other territories after a lawyer has checked local rules on parody, likeness and defamation. Keep Apple's standard license agreement unless you use a custom EULA. Use the app/software tax category that applies to your business when prompted.
