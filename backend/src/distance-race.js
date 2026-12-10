@@ -137,7 +137,7 @@ function view(room, you, now) {
         ok: true, code: room.code, seed: room.seed, serverTime: now, startAt: room.startAt, state,
         endsAt: room.startAt === null ? null : room.startAt + raceMs, you,
         self: racerView(room.players[you]), opponent: state === 'waiting' && opponent?.status === 'disconnected' ? null : racerView(opponent),
-        winner: room.result?.winner ?? null
+        winner: room.result?.winner ?? room.winner ?? null
     };
 }
 
@@ -153,12 +153,20 @@ function settleRace(room, now) {
         if (checkedAt - Math.max(room.startAt, player.seenAt) >= heartbeatMs) player.status = 'disconnected';
         else if (now >= deadline) player.status = 'finished';
     }
-    if (room.players.some(player => player.status === 'active')) return;
-
     const distances = room.players.map(player => player.status === 'finished' ? Math.floor(player.sample.distance) : -1);
+    const running = room.players.findIndex(player => player.status === 'active');
+    if (running !== -1) {
+        const rival = room.players[1 - running];
+        if (room.winner == null && rival.status !== 'active' &&
+            Math.floor(room.players[running].sample.distance) > distances[1 - running]) {
+            room.winner = running;
+        }
+        return;
+    }
+
     const [first, second] = distances;
-    if (first < 0 && second < 0) cancel(room);
-    else room.result = { state: 'finished', winner: first === second ? 'tie' : first > second ? 0 : 1 };
+    if (room.winner == null && first < 0 && second < 0) cancel(room);
+    else room.result = { state: 'finished', winner: room.winner ?? (first === second ? 'tie' : first > second ? 0 : 1) };
 }
 
 function settleLobby(room, now) {

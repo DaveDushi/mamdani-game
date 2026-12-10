@@ -127,6 +127,29 @@ test('a disconnected racer forfeits while the other keeps running', async () => 
     assert.equal((await poll(guest, { sample: pose(80), finished: true })).self.finished, false);
 });
 
+test('an announced winner stays in the race and keeps the result when the run ends', async () => {
+    const f = fixture();
+    const { host, guest, send, poll } = await makeRoom(f);
+    await send(guest, 'join');
+    await poll(host, { ready: true });
+    await poll(guest, { ready: true });
+    f.advance(5_000);
+
+    await poll(guest, { sample: pose(42.4), finished: true });
+    const level = await poll(host, { sample: pose(42.9) });
+    assert.equal(level.winner, null);
+
+    f.advance(200);
+    const lead = await poll(host, { sample: pose(43) });
+    assert.deepEqual([lead.state, lead.winner, lead.self.finished], ['running', 0, false]);
+
+    f.advance(500);
+    const ongoing = await poll(host, { sample: pose(60) });
+    assert.deepEqual([ongoing.state, ongoing.winner, ongoing.self.distance], ['running', 0, 60]);
+    const stopped = await send(host, 'leave').then(response => response.json());
+    assert.deepEqual([stopped.state, stopped.winner], ['finished', 0]);
+});
+
 test('an abandoned waiting seat can be filled, and a waiting host can close the room', async () => {
     const f = fixture();
     const { host, guest, send, poll } = await makeRoom(f);

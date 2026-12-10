@@ -443,6 +443,16 @@ function stopWatchingDistanceRace() {
     show('distance-race-screen', canWatchDistanceRace(distanceRoom) ? 'distance-race-watch' : 'distance-race-leave');
 }
 
+function announceDistanceWin(room) {
+    if (room.winAnnounced) return;
+    room.winAnnounced = true;
+    const notice = $('distance-race-win');
+    notice.textContent = 'You win!';
+    setTimeout(() => {
+        if (distanceRoom === room) notice.textContent = '';
+    }, 3000);
+}
+
 function launchDistanceRace(room) {
     if (distanceRoom !== room || distanceStarted || !distanceStreet) return;
     distanceStarted = true;
@@ -455,6 +465,10 @@ function launchDistanceRace(room) {
         rival: () => room.state.opponent,
         finish(sample) {
             room.finish(sample);
+            if (room.state.state === 'finished') {
+                paintDistanceRace(room, room.state, room.startAt);
+                return;
+            }
             watchDistance.hidden = !canWatchDistanceRace(room);
             distanceStatus.textContent = 'Run ended at ' + distanceLine(sample) + '. Waiting for your rival to finish.';
             show('distance-race-screen', watchDistance.hidden ? 'distance-race-leave' : 'distance-race-watch');
@@ -471,12 +485,15 @@ function paintDistanceRace(room, state, startAt) {
     $('distance-race-room-code').textContent = state.code;
     const terminal = state.state === 'finished' || state.state === 'cancelled';
     const countdown = startAt !== null;
+    const runningWinner = state.winner === state.you && distanceStreet?.mode === 'playing';
+    if (runningWinner) announceDistanceWin(room);
     $('distance-race-invite').hidden = terminal || countdown;
     $('distance-race-results').hidden = state.state !== 'finished';
     readyDistance.hidden = terminal || countdown;
     readyDistance.disabled = !!room.isReady || !!room.loading;
     watchDistance.hidden = !canWatchDistanceRace(room);
     if (terminal) {
+        if (runningWinner) return;
         setDistanceWatching(false);
         distanceStreet?.stop();
         $('hud').classList.remove('is-distance-race');
@@ -520,11 +537,6 @@ function paintDistanceRace(room, state, startAt) {
         const sample = room.finalSample ?? distanceStreet.distanceRaceSample();
         $('distance-race-you').textContent = distanceLine(sample);
         $('distance-race-rival').textContent = distanceLine(state.opponent);
-        const rival = state.opponent;
-        const won = !!rival && (rival.disconnected ||
-            (rival.finished && Math.floor(sample.distance) > Math.floor(rival.distance)));
-        const win = $('distance-race-win');
-        if (won && !win.textContent) win.textContent = 'You win!';
         if (room.finalSample) {
             distanceStatus.textContent = 'Run ended at ' + distanceLine(room.finalSample) + '. Waiting for your rival to finish.';
         }

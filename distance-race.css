@@ -92,11 +92,13 @@
 }
 #hud.is-distance-race:not(.is-spectating) #distance-race-win:not(:empty) {
     display: block;
-    grid-column: 1 / -1;
+    grid-area: 4 / 1 / 5 / -1;
+    justify-self: end;
     margin: 0;
     padding: 5px 8px;
-    color: #17252e;
-    background: var(--gold);
+    color: var(--gold);
+    background: #17252eec;
+    border-left: 3px solid var(--gold);
     border-radius: 3px;
     font: 800 17px/1 Condensed, sans-serif;
 }
