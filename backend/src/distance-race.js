@@ -1,3 +1,5 @@
+import { parseRaceNickname } from './distance-race-nickname.js';
+
 export const DISTANCE_RACE_PREFIX = '/distance-race/';
 const roomsPath = DISTANCE_RACE_PREFIX + 'rooms';
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -95,6 +97,10 @@ export async function distanceRaceRequest(request, env, path) {
     if (creating && input.open !== undefined && typeof input.open !== 'boolean') {
         return response({ ok: false, error: 'Invalid room type.' }, 400);
     }
+    const nickname = input.nickname === undefined ? undefined : parseRaceNickname(input.nickname);
+    if (input.nickname !== undefined && (nickname === null || (!creating && action !== 'join'))) {
+        return response({ ok: false, error: 'Invalid nickname.' }, 400);
+    }
     const sample = input.sample === undefined ? undefined : parseSample(input.sample);
     const outfit = input.outfit;
     if (sample === null || (input.ready !== undefined && typeof input.ready !== 'boolean') ||
@@ -111,23 +117,23 @@ export async function distanceRaceRequest(request, env, path) {
     const target = creating ? identity.code : code;
     const room = env.DISTANCE_RACE_ROOMS.getByName(target);
     const result = await room.exchange({
-        code: target, digest: identity.digest, action, open: input.open === true, sample, outfit,
+        code: target, digest: identity.digest, action, open: input.open === true, nickname, sample, outfit,
         ready: input.ready === true, finished: input.finished === true
     });
     return response(result.body, result.status);
 }
 
-function newRacer(digest, now) {
+function newRacer(digest, now, nickname) {
     return {
-        digest, status: 'active', seenAt: now, ready: false, sampleAt: 0,
+        digest, nickname, status: 'active', seenAt: now, ready: false, sampleAt: 0,
         sample: { distance: 0, x: 0, y: 0, slide: false }
     };
 }
 
-function newRoom(code, digest, seed, now, open = false) {
+function newRoom(code, digest, seed, now, open, nickname) {
     const capacity = open ? openCapacity : 2;
     const players = Array(capacity).fill(null);
-    players[0] = newRacer(digest, now);
+    players[0] = newRacer(digest, now, nickname);
     return { code, seed, open, capacity, createdAt: now, startAt: null, result: null, players };
 }
 
@@ -138,8 +144,9 @@ function readyToStart(room) {
 
 function racerView(racer) {
     return racer && {
-        ...racer.sample, outfit: racer.outfit ?? 'default', bus: racer.sample.bus ?? false,
-        ready: racer.ready, finished: racer.status === 'finished', disconnected: racer.status === 'disconnected'
+        ...racer.sample, nickname: racer.nickname, outfit: racer.outfit ?? 'default', bus: racer.sample.bus ?? false,
+        ready: racer.ready, finished: racer.status === 'finished', disconnected: racer.status === 'disconnected',
+        caught: racer.caught
     };
 }
 
@@ -213,12 +220,15 @@ function applySync(room, racer, input, now) {
     if (input.sample.distance > 5 + 110 * (now - room.startAt) / 1000) return;
     racer.sample = input.sample;
     racer.sampleAt = now;
-    if (input.finished) racer.status = 'finished';
+    if (input.finished) {
+        racer.status = 'finished';
+        racer.caught = true;
+    }
 }
 
 export function updateDistanceRace(previous, input, now, seed) {
     if (!previous && input.action !== 'create') return { result: reject(404, 'Race room not found.') };
-    const room = previous ? structuredClone(previous) : newRoom(input.code, input.digest, seed, now, input.open);
+    const room = previous ? structuredClone(previous) : newRoom(input.code, input.digest, seed, now, input.open === true, input.nickname);
     let you = room.players.findIndex(player => player?.digest === input.digest);
     if (!room.result) {
         if (room.startAt === null) settleLobby(room, now);
@@ -230,7 +240,7 @@ export function updateDistanceRace(previous, input, now, seed) {
         if (!room.result && room.startAt === null && (you < 0 || room.players[you].status === 'disconnected')) {
             if (you < 0) you = room.players.findIndex((player, index) => index > 0 && player?.status !== 'active');
             if (you < 0) return { room, result: reject(409, 'That race room is full.') };
-            room.players[you] = newRacer(input.digest, now);
+            room.players[you] = newRacer(input.digest, now, input.nickname);
         }
         if (you < 0) return { room, result: reject(409, 'That race has already started.') };
     }

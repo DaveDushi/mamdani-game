@@ -83,10 +83,33 @@ test('an invite admits two racers with one seed, start time and immutable distan
     assert.equal(result.state, 'finished');
     assert.equal(result.winner, 0);
     assert.deepEqual(result.opponent, {
-        ...hostPose, outfit: 'default', bus: false, ready: true, finished: true, disconnected: false
+        ...hostPose, outfit: 'default', bus: false, ready: true, finished: true, disconnected: false, caught: true
     });
     assert.equal((await poll(host)).winner, 0);
     assert.equal((await send(guest, 'join').then(response => response.json())).winner, 0);
+});
+
+test('room nicknames follow their seats and catches are distinct from forfeits', async () => {
+    const f = fixture();
+    const { host, guest, send, poll } = await makeRoom(f, { open: true, nickname: '  Oona  ' });
+    assert.equal((await send(guest, 'join', { nickname: 'not\nvalid' })).status, 400);
+    assert.equal((await send(guest, 'join', { nickname: 'a'.repeat(16) })).status, 400);
+    const joined = await send(guest, 'join', { nickname: 'René' }).then(response => response.json());
+    assert.deepEqual(joined.players.slice(0, 2).map(player => player.nickname), ['Oona', 'René']);
+    const unnamed = randomUUID();
+    assert.equal((await send(unnamed, 'join')).status, 200);
+    assert.equal((await send(guest, 'sync', { nickname: 'Rename' })).status, 400);
+    await poll(host, { ready: true });
+    await poll(guest, { ready: true });
+    await poll(unnamed, { ready: true });
+    await send(host, 'start');
+    f.advance(5_000);
+    await poll(guest, { sample: pose(12), finished: true });
+    await send(unnamed, 'leave');
+    const state = await poll(host);
+    assert.deepEqual(state.players.slice(1, 3).map(player => [player.nickname, player.caught, player.disconnected]), [
+        ['René', true, false], [undefined, undefined, true]
+    ]);
 });
 
 test('racers share locked outfits and current bus status with the other player', async () => {

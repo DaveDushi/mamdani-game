@@ -17,10 +17,10 @@ export class DistanceRaceRoom {
         this.closed = false;
     }
 
-    async enter(code) {
+    async enter(code, nickname) {
         const sentAt = performance.now();
         const state = await this.api.request(code ? rooms + '/' + encodeURIComponent(code) : rooms,
-            code ? { token: this.token, action: 'join' } : { token: this.token, open: true });
+            code ? { token: this.token, action: 'join', nickname } : { token: this.token, open: true, nickname });
         if (this.closed) {
             if (state?.code) this.send(state.code, { action: 'leave' });
             return null;

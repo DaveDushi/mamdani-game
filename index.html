@@ -195,7 +195,10 @@
                 </div>
             </div>
             <div class="hud-calls">
-                <p id="distance-race-win" role="status"></p>
+                <div class="distance-race-notices">
+                    <p id="distance-race-win" role="status"></p>
+                    <p id="distance-race-caught" role="status"></p>
+                </div>
                 <div id="pickup-card" hidden>
                     <div class="pickup-head">
                         <strong id="pickup-title" role="status"></strong><b id="pickup-seconds"></b>
@@ -215,6 +218,9 @@
                 <div class="sheet-body">
                     <div id="distance-race-entry">
                         <p>2–16 runners. Same course. Farthest runner wins.</p>
+                        <label for="distance-race-nickname">Nickname (optional)</label>
+                        <input id="distance-race-nickname" name="nickname" type="text" form="distance-race-join"
+                            maxlength="15" autocomplete="nickname" spellcheck="false" />
                         <button id="distance-race-create" class="solid" type="button">Create race</button>
                         <form id="distance-race-join">
                             <label for="distance-race-code">Invite code</label>
@@ -230,6 +236,7 @@
                             <span>Invite code <strong id="distance-race-room-code"></strong></span>
                             <button id="distance-race-copy" class="plain" type="button">Copy invite link</button>
                         </div>
+                        <ul id="distance-race-roster" aria-label="Runners in this race" hidden></ul>
                         <dl id="distance-race-results" class="distance-race-results" aria-label="Final standings" hidden></dl>
                         <button id="distance-race-ready" class="solid" type="button">Ready</button>
                         <button id="distance-race-start" class="solid" type="button" hidden>Start race</button>
